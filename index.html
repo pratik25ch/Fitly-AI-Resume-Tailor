@@ -275,7 +275,21 @@ function questionKey(text){
 }
 function getMatchScore(text){
   var gaps=parse(text).GAPS;
-  var match=gaps.match(/(?:match\s+(?:estimate|score)|estimated\s+match)[^\d]{0,30}(\d{1,3})\s*(?:\/\s*100|%)/i);
+  var rows=gaps.match(/^\[(CRITICAL|IMPORTANT|PREFERRED)\]\s+\[(MATCHED|GAP)\]\s+-\s+.+$/gim),weights={CRITICAL:5,IMPORTANT:3,PREFERRED:1};
+  if(rows&&rows.length){
+    var possible=0,earned=0;
+    rows.forEach(function(row){
+      var match=row.match(/^\[(CRITICAL|IMPORTANT|PREFERRED)\]\s+\[(MATCHED|GAP)\]/i);
+      if(!match)return;
+      var weight=weights[match[1].toUpperCase()];
+      possible+=weight;
+      if(match[2].toUpperCase()==="MATCHED")earned+=weight;
+    });
+    if(possible)return Math.round(earned/possible*100);
+  }
+  var weighted=gaps.match(/weighted\s+match\s*:\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/i);
+  if(weighted&&Number(weighted[2])>0)return Math.round(Number(weighted[1])/Number(weighted[2])*100);
+  var match=gaps.match(/(?:match\s+(?:estimate|score)|estimated\s+match|job\s+match|match)\s*:\s*(\d{1,3})\s*(?:\/\s*100|%)/i);
   return match?Math.min(100,Number(match[1])):null;
 }
 function parseQuestions(text){
@@ -342,8 +356,8 @@ function render(t,live){
   if(p.GAPS||!live){
     $("g").textContent=p.GAPS;
     var score=getMatchScore(t);
-    $("match-score").textContent=score!==null?"AI-estimated job match: "+score+"% (not a hiring guarantee).":"";
-    $("match-score").hidden=score===null;
+    $("match-score").textContent=score!==null?"Estimated job match: "+score+"% (based on the reported requirement scorecard; not a hiring guarantee).":"Match percentage unavailable. Review the requirement scorecard and remaining gaps below.";
+    $("match-score").hidden=false;
   }
   if(t.indexOf("===QUESTIONS===")!==-1){
     var questionText=p.QUESTIONS;

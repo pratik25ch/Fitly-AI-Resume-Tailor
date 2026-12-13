@@ -10,12 +10,14 @@ Paste or upload a resume, add a job description, and get an ATS-safe, formatted 
 - Automated checks (email, phone, headings, dates, page count)
 - Downloads PDF, TXT or MD
 
-## Important: how the AI part works
-`index.html` is a single file. The AI calls (`claude.use("sample")`) and downloads (`claude.use("downloads")`) only work inside Claude's hosted artifact runtime.
-Opening this file locally or on GitHub Pages shows the website, but the Tailor button will not work.
+## Deploy to Vercel
+The AI request is sent to `api/tailor.js`, which calls the Anthropic API. The API key stays on the server and must never be added to `index.html`.
+Deploy the whole repository to Vercel; GitHub Pages alone cannot run the API endpoint.
 
-To host it yourself, replace the `sample` call in the script with a request to your own backend that calls the Anthropic API.
-Never put an API key in front-end code.
+1. Import this repository into Vercel.
+2. In the Vercel project settings, add `ANTHROPIC_API_KEY` as an environment variable for the environments you use, then redeploy.
+3. Optionally set `ANTHROPIC_MODEL` to choose a model; the default is `claude-sonnet-4-5`.
 
-## Run locally
-Open `index.html` in a browser (UI only).
+The app also works locally with the Vercel CLI. Add `ANTHROPIC_API_KEY` to a local `.env` file (do not commit it), then run `vercel dev`.
+
+The resume and job description are sent to Anthropic to generate the result. The app does not save them. Before sharing a public deployment, configure usage limits or abuse protection for the API endpoint to protect your Anthropic account from unexpected usage.

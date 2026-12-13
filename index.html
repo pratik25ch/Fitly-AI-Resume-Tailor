@@ -129,7 +129,7 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
 <details><summary>Will it make things up?</summary><p>No. It only rewords, reorders and emphasises what your resume already says. Anything missing is listed as a gap, never added.</p></details>
 <details><summary>Can I upload a PDF or Word file?</summary><p>Yes, PDF and DOCX work, plus plain text. Scanned image PDFs cannot be read, and ATS systems cannot read them either.</p></details>
 <details><summary>Is the PDF really ATS-friendly?</summary><p>It uses a single column, standard headings and real text. No tool can guarantee a pass, because every ATS parses differently.</p></details>
-<details><summary>What happens to my data?</summary><p>Your file is read in your browser. The text is sent to Claude to write the tailored version. This page does not save it.</p></details>
+<details><summary>What happens to my data?</summary><p>Your file is read in your browser. Resume text and the job description are sent to the AI provider through the app’s backend to generate the tailored version. This app does not save them.</p></details>
 </section></div>
 <footer>Fitly &middot; Tailor smarter, apply faster.</footer>
 
@@ -140,7 +140,7 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var ctl=null,sample=null,final="",autoCo="";
+var ctl=null,final="",autoCo="";
 var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite the RESUME so it targets the JOB DESCRIPTION and passes applicant tracking systems (Workday, Greenhouse, Lever, Taleo, iCIMS) as well as a human reader.\n"+
 "TRUTH RULES:\n1. Never invent employers, titles, dates, degrees, certifications, tools, metrics or achievements. Only reword, reorder, emphasise and trim what the resume already says.\n"+
 "2. If a requirement is not supported by the resume, do not add it; list it as a gap.\n"+
@@ -216,8 +216,12 @@ function fixPrompt(extra,issues,draft){
 }
 async function call(prompt,label){
   $("status").textContent=label;
-  var res=await sample(prompt,{signal:ctl.signal,cache:false,modelTier:"complex",onText:function(o){render(o.text,true)}});
-  return res.text;
+  var res=await fetch("/api/tailor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt}),signal:ctl.signal});
+  var data;
+  try{data=await res.json()}catch(e){throw new Error("The server returned an invalid response.")}
+  if(!res.ok)throw new Error(data.error||"AI request failed ("+res.status+").");
+  if(!data||typeof data.text!=="string")throw new Error("The server returned an invalid response.");
+  return data.text;
 }
 async function run(extra){
   ctl=new AbortController();setBusy(true);$("err").textContent="";
@@ -248,15 +252,13 @@ $("go").onclick=async function(){
   var rs=$("resume").value.trim(),jd=$("jd").value.trim();
   $("err").textContent="";
   if(rs.length<50||jd.length<50){$("err").textContent="Please paste both your resume and the job description.";return}
-  try{ if(!sample){sample=await claude.use("sample")} }catch(e){sample=null}
-  if(!sample){$("err").textContent="Claude is not available in this view. Open the artifact in claude.ai.";return}
   origResume=rs;jdText=jd;lastText="";allExtra="";$("extra").value="";$("out").hidden=false;
   run("");
 };
 $("apply").onclick=function(){
   var e=$("extra").value.trim();
   if(e.length<10){$("err").textContent="Add a few real details first.";return}
-  if(!sample||!lastText)return;
+  if(!lastText)return;
   allExtra+=(allExtra?"\n":"")+e;$("extra").value="";
   run(allExtra);
 };
@@ -384,16 +386,16 @@ function save(ext){return async function(){
   if(!final){$("err").textContent="Generate a tailored resume first.";return}
   $("err").textContent="";
   try{
-    var d=await claude.use("downloads");
-    if(!d){$("err").textContent="Download is unavailable in this view. Open the artifact in claude.ai.";return}
     var base=baseName(),data;
     if(ext==="pdf"){
       var doc=buildPdf(final);
       var co=($("co").value||"").trim();
       doc.setProperties({title:base.replace(/_/g," "),subject:"Resume"+(co?" for "+co:"")});
-      data=doc.output("arraybuffer");
-    }else data=final;
-    await d.save({filename:base+"."+ext,data:data});
+      data=doc.output("blob");
+    }else data=new Blob([final],{type:ext==="md"?"text/markdown":"text/plain"});
+    var url=URL.createObjectURL(data),a=document.createElement("a");
+    a.href=url;a.download=base+"."+ext;document.body.appendChild(a);a.click();a.remove();
+    window.setTimeout(function(){URL.revokeObjectURL(url)},1000);
   }catch(e){if(e&&e.code==="declined")return;$("err").textContent="Could not create the file: "+((e&&e.message)||"unknown error")}
 }}
 $("dlpdf").onclick=save("pdf");

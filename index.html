@@ -79,7 +79,7 @@ button:disabled{opacity:.5;cursor:default}
 .answer-options{display:flex;gap:12px;flex-wrap:wrap}
 .answer-options label{display:flex;align-items:center;gap:7px;border:1px solid var(--bd);border-radius:999px;padding:8px 14px;cursor:pointer}
 .answer-options input{accent-color:var(--ac)}
-.gap-answer{width:100%;min-height:84px;padding:11px 13px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--fg);font:14px/1.5 var(--bd2);resize:vertical}
+.gap-answer{display:block;width:100%;height:58px;min-height:58px;padding:9px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--fg);font:14px/1.45 var(--bd2);resize:vertical}
 .card{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-top:16px;scroll-margin-top:24px}
 .card h2{font:700 13px var(--hd);margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ac)}
 pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font:14px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto}
@@ -205,7 +205,7 @@ var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite 
 "===RESUME===\n(the full ATS-safe plain-text resume)\n"+
 "===CHANGES===\n(bullet list of the main edits and why)\n"+
 "===ATS===\n(Checklist, one line each, starting with PASS, FIX or MANUAL: single column plain text; standard headings; contact info in body; consistent dates; no tables or graphics; exact job-title match; acronyms in both forms; length; plus any item the person must do manually, such as saving as .docx or text-based PDF with the filename FirstName_LastName_Resume.pdf, and never using a scanned image PDF)\n"+
-"===GAPS===\n(First line exactly: Match estimate: NN/100, where NN is an honest estimate based on important job requirements supported by the ORIGINAL RESUME and candidate answers. Aim for 75 or higher only when the evidence supports it; never inflate, invent qualifications, or claim a perfect match when gaps remain. Then list Matched keywords, Remaining gaps not supported by evidence, and honest suggestions to close them.)\n"+
+"===GAPS===\n(First line exactly: Match estimate: NN/100, where NN is an honest estimate based on important job requirements supported by the ORIGINAL RESUME and candidate answers. Aim for 75 or higher only when the evidence supports it; never inflate, invent qualifications, or claim a perfect match when gaps remain. Then list Matched keywords, Remaining gaps not supported by evidence, and a section titled RECOMMENDED UPDATES with prioritised, specific suggestions. For each suggestion state the job requirement, what truthful detail or evidence from the candidate would improve alignment, and where to include it. If evidence is absent, ask for it or suggest a realistic way to gain it; never write unsupported experience into the resume.)\n"+
 "===COMPANY===\n(only the hiring company name exactly as written in the job description, no other words; write UNKNOWN if it is not stated)\n"+
 "===QUESTIONS===\n(Write NONE if there are no unresolved gaps. Otherwise, write up to 5 short questions, one per line, prefixed with [YES_NO] when a True/False answer fully resolves the question, or [TEXT] when the candidate must provide specific details. Do not ask answered questions again.)";
 
@@ -439,7 +439,11 @@ async function call(prompt,label,progress){
 async function run(extra){
   ctl=new AbortController();setBusy(true);$("err").textContent="";
   var completed=false;
-  if(extra)$("run-summary").textContent="Updating your resume and rechecking the job match...";
+  if(extra){
+    $("run-summary").textContent="Updating your resume and rechecking the job match...";
+    setProgress("Applying your answers and updating your resume...",5);
+    $("progress-panel").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+  }
   try{
     var draft=lastText;
     if(!extra){

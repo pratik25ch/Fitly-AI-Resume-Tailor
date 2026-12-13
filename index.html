@@ -57,6 +57,21 @@ input[type=text]{font:inherit;border-radius:999px;border:1px solid var(--bd);pad
 button{font:600 15px var(--bd2);border-radius:999px;border:1px solid var(--bd);padding:11px 20px;background:var(--card);color:var(--fg);cursor:pointer}
 button.p{font-weight:600}
 button:disabled{opacity:.5;cursor:default}
+.upload-btn{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(124,58,237,.25)}
+.upload-btn:hover{filter:brightness(1.12)}
+.upload-btn:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.contact-grid input{width:100%;min-width:0;font:inherit;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--fg)}
+.progress-panel{display:flex;align-items:center;gap:14px;background:var(--bg);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;margin:12px 0}
+.progress-spinner{width:22px;height:22px;flex:none;border:3px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:spin .8s linear infinite}
+.progress-copy{flex:1;min-width:0}
+.progress-copy strong{display:block;font-size:14px}
+.progress-copy span{display:block;color:var(--mut);font-size:12px}
+.progress-track{height:8px;margin-top:8px;border-radius:99px;background:var(--bd);overflow:hidden}
+.progress-track span{position:relative;display:block;height:100%;border-radius:inherit;background:var(--g);transition:width .35s ease}
+.progress-track span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes shine{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.progress-spinner,.progress-track span::after{animation:none}}
 .card{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-top:16px}
 .card h2{font:700 13px var(--hd);margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ac)}
 pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font:14px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto}
@@ -95,8 +110,20 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
 <h2 class="t" style="text-align:left;font-size:28px">Build your tailored resume</h2>
 <p class="note" style="margin:0 0 18px">Fitly rewrites only what is already true in your resume, then audits its own draft and fixes ATS issues and fixable gaps automatically.</p>
 <div class="grid">
-<div><label for="resume">Your current resume</label><textarea id="resume" placeholder="Paste your full resume text here"></textarea><div class="row" style="margin:8px 0 0"><input type="file" id="file" accept=".pdf,.docx,.txt,.md" hidden><button id="up" type="button">Upload resume (PDF, DOCX, TXT)</button><span id="fname" class="note"></span></div></div>
+<div><label for="resume">Your current resume</label><textarea id="resume" placeholder="Paste your full resume text here"></textarea><div class="row" style="margin:8px 0 0"><input type="file" id="file" accept=".pdf,.docx,.txt,.md" hidden><button class="upload-btn" id="up" type="button">Upload resume (PDF, DOCX, TXT)</button><span id="fname" class="note"></span></div></div>
 <div><label for="jd">Job description</label><textarea id="jd" placeholder="Paste the job posting here"></textarea></div>
+</div>
+
+<div class="card">
+<h2>Contact details</h2>
+<p class="note" style="margin:0 0 12px">Auto-filled from your resume. Review or edit these before downloading.</p>
+<div class="contact-grid">
+<div><label for="contact-name">Name</label><input id="contact-name" type="text" autocomplete="name"></div>
+<div><label for="contact-city">City</label><input id="contact-city" type="text" autocomplete="address-level2"></div>
+<div><label for="contact-phone">Phone</label><input id="contact-phone" type="text" autocomplete="tel"></div>
+<div><label for="contact-email">Email</label><input id="contact-email" type="text" autocomplete="email"></div>
+<div><label for="contact-linkedin">LinkedIn</label><input id="contact-linkedin" type="text" autocomplete="url" placeholder="linkedin.com/in/..."></div>
+</div>
 </div>
 
 <div class="row">
@@ -104,6 +131,11 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
 <button class="p" id="go">Tailor my resume</button>
 <button id="stop" disabled>Stop</button>
 <span id="status" class="note"></span>
+</div>
+<div id="progress-panel" class="progress-panel" role="status" aria-live="polite" hidden>
+<span class="progress-spinner" aria-hidden="true"></span>
+<div class="progress-copy"><strong id="progress-label">Preparing your resume...</strong><span>Keep this page open while Fitly works.</span>
+<div class="progress-track"><span id="progress-fill" role="progressbar" aria-label="Resume tailoring progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5" style="width:5%"></span></div></div>
 </div>
 <div id="err" role="alert"></div>
 
@@ -141,7 +173,8 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-var ctl=null,final="",autoCo="";
+var ctl=null,final="",autoCo="",rawText="",busy=false;
+var contactIds=["contact-name","contact-city","contact-phone","contact-email","contact-linkedin"],contactAuto={};
 var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite the RESUME so it targets the JOB DESCRIPTION and passes applicant tracking systems (Workday, Greenhouse, Lever, Taleo, iCIMS) as well as a human reader.\n"+
 "TRUTH RULES:\n1. Never invent employers, titles, dates, degrees, certifications, tools, metrics or achievements. Only reword, reorder, emphasise and trim what the resume already says.\n"+
 "2. If a requirement is not supported by the resume, do not add it; list it as a gap.\n"+
@@ -168,27 +201,95 @@ var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite 
 
 var STYLE="\nStyle: choose the best length and tone yourself from the resume and job description. Be concise and achievement-focused; match seniority (leadership emphasis for senior roles); one page for under 10 years of experience, otherwise two pages at most.";
 var origResume="",jdText="",lastText="",allExtra="";
+function contactPrompt(){
+  return "\n\nCONTACT DETAILS supplied by the candidate (use these exact values in the resume header; omit blank values and never invent missing details):\n"+
+    "Name: "+$("contact-name").value.trim()+"\nCity: "+$("contact-city").value.trim()+"\nPhone: "+$("contact-phone").value.trim()+"\nEmail: "+$("contact-email").value.trim()+"\nLinkedIn: "+$("contact-linkedin").value.trim();
+}
+function extractContactDetails(text){
+  var lines=text.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean),out={};
+  var first=(lines[0]||"").split(/\s+\|\s+/)[0].trim();
+  if(first&&!/@|linkedin\.com|^\+?[\d(]/i.test(first)&&!/^(resume|curriculum vitae|cv)$/i.test(first))out["contact-name"]=first;
+  var joined=lines.slice(0,10).join(" ");
+  var email=joined.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
+  if(email)out["contact-email"]=email[0];
+  var linkedin=joined.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[A-Za-z0-9_%\-./]+/i);
+  if(linkedin)out["contact-linkedin"]=linkedin[0].replace(/[),.;]+$/,"");
+  var phones=joined.match(/\+?\d[\d\s().-]{7,}\d/g)||[];
+  var phone=phones.find(function(value){var count=value.replace(/\D/g,"").length;return count>=10&&count<=15});
+  if(phone)out["contact-phone"]=phone.trim();
+  for(var i=0;i<Math.min(lines.length,8);i++){
+    var line=lines[i].replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,"").replace(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[A-Za-z0-9_%\-./]+/ig,"").replace(/\+?\d[\d\s().-]{7,}\d/g,"").trim();
+    var candidates=line.split(/\s+\|\s+|;\s*/);
+    for(var j=0;j<candidates.length;j++){
+      var city=candidates[j].replace(/^[,;| ]+|[,;| ]+$/g,"");
+      if(city.length<3||city.length>50||/@|linkedin|[0-9]/i.test(city))continue;
+      if(/^[A-Z][A-Za-z.' -]+,\s*(?:[A-Z]{2}\b|Canada\b|United States\b|United Kingdom\b|Australia\b|India\b|Germany\b|France\b)/.test(city)){
+        out["contact-city"]=city;break;
+      }
+    }
+    if(out["contact-city"])break;
+  }
+  return out;
+}
+function autofillContact(text){
+  var found=extractContactDetails(text);
+  contactIds.forEach(function(id){
+    var value=found[id]||"",input=$(id),previous=contactAuto[id]||"";
+    if(value&&(input.value.trim()===""||input.value===previous))input.value=value;
+    else if(!value&&previous&&input.value===previous)input.value="";
+    contactAuto[id]=value;
+  });
+  if(rawText)render(rawText,true);
+}
+function withContactHeader(text){
+  var lines=clean(text).split(/\r?\n/);
+  while(lines.length&&!lines[0].trim())lines.shift();
+  if(!lines.length)return "";
+  var name=$("contact-name").value.trim()||lines[0].trim();
+  var i=1;
+  while(i<lines.length&&lines[i].trim()&&!/^[A-Z][A-Z &\/,\-]+$/.test(lines[i].trim())&&
+    (/@|linkedin\.com|\s\|\s|\+?\d[\d\s().-]{7,}\d|,\s*[A-Z]{2}\b/i.test(lines[i])))i++;
+  while(i<lines.length&&!lines[i].trim())i++;
+  var details=[$("contact-city").value,$("contact-phone").value,$("contact-email").value,$("contact-linkedin").value]
+    .map(function(value){return clean(value.trim()).replace(/[|\r\n]+/g," ").trim()}).filter(Boolean).join(" | ");
+  var body=lines.slice(i).join("\n").replace(/^\s*\n+/,"");
+  return name+(details?"\n"+details:"")+(body?"\n\n"+body:"");
+}
 function parse(t){
   var m=t.split(/^===(RESUME|CHANGES|ATS|GAPS|COMPANY|QUESTIONS)===\s*$/m),p={RESUME:"",CHANGES:"",ATS:"",GAPS:"",COMPANY:"",QUESTIONS:""};
   for(var i=1;i<m.length;i+=2)p[m[i]]=(m[i+1]||"").trim();
   return p;
 }
 function render(t,live){
+  rawText=t;
   var p=parse(t);
   if(live&&!p.RESUME)return;
-  final=clean(p.RESUME);
-  $("r").textContent=final;$("c").textContent=p.CHANGES;$("a").textContent=p.ATS;$("g").textContent=p.GAPS;
+  if(p.RESUME){final=withContactHeader(p.RESUME);$("r").textContent=final}
+  if(p.CHANGES)$("c").textContent=p.CHANGES;
+  if(p.ATS)$("a").textContent=p.ATS;
+  if(p.GAPS)$("g").textContent=p.GAPS;
   var q=p.QUESTIONS.replace(/[*_`]/g,"").trim();
-  $("q").textContent=q;$("qcard").hidden=!q||/^none\b/i.test(q);
+  if(q){$("q").textContent=q;$("qcard").hidden=/^none\b/i.test(q)}
   var c=(p.COMPANY.split("\n")[0]||"").replace(/[*_`#]/g,"").trim();
   if(/^unknown$/i.test(c))c="";
   if(c&&($("co").value===""||$("co").value===autoCo))$("co").value=c;
   if(c)autoCo=c;
 }
-function clearOut(){final="";["r","c","a","g","q","lint"].forEach(function(i){$(i).textContent=""});$("qcard").hidden=true}
-function setBusy(b){$("go").disabled=b;$("apply").disabled=b;$("stop").disabled=!b;if(!b)$("status").textContent=""}
+function setProgress(label,value){
+  $("progress-label").textContent=label;
+  $("progress-fill").style.width=value+"%";
+  $("progress-fill").setAttribute("aria-valuenow",value);
+}
+function setBusy(b){
+  busy=b;
+  $("go").disabled=b;$("apply").disabled=b;$("stop").disabled=!b;
+  $("progress-panel").hidden=!b;
+  if(b)setProgress("Preparing your resume...",5);
+  else{$("status").textContent="";$("progress-fill").style.width="100%";$("progress-fill").setAttribute("aria-valuenow","100")}
+}
 function lint(txt){
   var r=[],add=function(ok,m){r.push({ok:ok,m:m})},t=txt;
+  add(!!$("contact-city").value.trim(),"City present in contact details");
   add(/[\w.+-]+@[\w-]+\.[\w.-]+/.test(t),"Email address present in the body");
   add(/\+?\d[\d\s().-]{8,}\d/.test(t),"Phone number present in the body");
   [["SKILLS|CORE COMPETENCIES","SKILLS"],["WORK EXPERIENCE|PROFESSIONAL EXPERIENCE|EXPERIENCE","WORK EXPERIENCE"],["EDUCATION","EDUCATION"]].forEach(function(h){
@@ -206,7 +307,7 @@ function showLint(){
   return r.filter(function(x){return !x.ok}).map(function(x){return x.m});
 }
 function fixPrompt(extra,issues,draft){
-  return SYS+STYLE+"\n\nYou are now in AUDIT AND FIX mode. Inputs: the ORIGINAL RESUME (the only source of truth)"+(extra?", ADDITIONAL DETAILS from the candidate (true; treat them as part of the resume)":"")+", the JOB DESCRIPTION and the CURRENT DRAFT with its ATS checklist and gaps.\nDo all of this:\n"+
+  return SYS+STYLE+contactPrompt()+"\n\nYou are now in AUDIT AND FIX mode. Inputs: the ORIGINAL RESUME (the only source of truth)"+(extra?", ADDITIONAL DETAILS from the candidate (true; treat them as part of the resume)":"")+", the JOB DESCRIPTION and the CURRENT DRAFT with its ATS checklist and gaps.\nDo all of this:\n"+
   "1. Fix every FIX item in the draft's checklist and every ATS rule above.\n"+
   "2. For each missing keyword or requirement, add it using the job description's exact wording ONLY if the original resume or the additional details genuinely support it, including clear transferable evidence (for example, rewrite a bullet to name a tool the person actually used). If unsupported, leave it out and keep it as a gap.\n"+
   "3. Strengthen weak bullets (Action + Task + Result), remove irrelevant content and stay within the page limit.\n"+
@@ -215,33 +316,65 @@ function fixPrompt(extra,issues,draft){
   (issues.length?"Automated checks found these problems; fix them: "+issues.join("; ")+".\n":"")+
   "\nORIGINAL RESUME:\n"+origResume+"\n\n"+(extra?"ADDITIONAL DETAILS FROM THE CANDIDATE:\n"+extra+"\n\n":"")+"JOB DESCRIPTION:\n"+jdText+"\n\nCURRENT DRAFT:\n"+draft;
 }
-async function call(prompt,label){
+async function call(prompt,label,progress){
   $("status").textContent=label;
+  setProgress(label,progress);
   var res=await fetch("/api/tailor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt}),signal:ctl.signal});
-  var data;
-  try{data=await res.json()}catch(e){throw new Error("The server returned an invalid response.")}
-  if(!res.ok)throw new Error(data.error||"AI request failed ("+res.status+").");
-  if(!data||typeof data.text!=="string")throw new Error("The server returned an invalid response.");
-  return data.text;
+  var contentType=res.headers.get("content-type")||"";
+  if(!res.ok){
+    var data;
+    try{data=await res.json()}catch(e){throw new Error("The server returned an invalid response.")}
+    throw new Error(data.error||"AI request failed ("+res.status+").");
+  }
+  if(contentType.indexOf("text/event-stream")===-1){
+    var legacy;
+    try{legacy=await res.json()}catch(e){throw new Error("The server returned an invalid response.")}
+    if(!legacy||typeof legacy.text!=="string")throw new Error("The server returned an invalid response.");
+    render(legacy.text,true);
+    return legacy.text;
+  }
+  if(!res.body)throw new Error("The AI response stream is unavailable.");
+  var reader=res.body.getReader(),decoder=new TextDecoder(),buffer="",streamed="";
+  function consume(event){
+    var dataLines=event.split(/\r?\n/).filter(function(line){return line.indexOf("data:")===0}).map(function(line){return line.slice(5).trim()});
+    if(!dataLines.length)return;
+    var payload;
+    try{payload=JSON.parse(dataLines.join("\n"))}catch(e){throw new Error("The AI service returned an invalid response.")}
+    if(payload.type==="error"||payload.type==="event_error")throw new Error(payload.error&&payload.error.message||"The AI service could not complete the request.");
+    if(payload.type==="content_block_delta"&&payload.delta&&payload.delta.type==="text_delta"){
+      streamed+=payload.delta.text||"";
+      render(streamed,true);
+    }
+  }
+  while(true){
+    var part=await reader.read();
+    buffer+=decoder.decode(part.value||new Uint8Array(),{stream:!part.done});
+    var events=buffer.split(/\r?\n\r?\n/);
+    buffer=events.pop();
+    events.forEach(consume);
+    if(part.done)break;
+  }
+  if(buffer.trim())consume(buffer);
+  if(!streamed)throw new Error("The AI service returned an empty response.");
+  return streamed;
 }
 async function run(extra){
   ctl=new AbortController();setBusy(true);$("err").textContent="";
   try{
     var draft=lastText;
     if(!extra){
-      clearOut();
-      draft=await call(SYS+STYLE+"\n\nRESUME:\n"+origResume+"\n\nJOB DESCRIPTION:\n"+jdText,"Step 1 of 2: drafting your tailored resume...");
+      draft=await call(SYS+STYLE+contactPrompt()+"\n\nRESUME:\n"+origResume+"\n\nJOB DESCRIPTION:\n"+jdText,"Step 1 of 2: drafting your tailored resume...",15);
       lastText=draft;render(draft);
     }
-    var fixed=await call(fixPrompt(extra,[],draft),"Step 2 of 2: auditing ATS rules and fixing gaps...");
+    var fixed=await call(fixPrompt(extra,[],draft),"Step 2 of 2: auditing ATS rules and fixing gaps...",58);
     lastText=fixed;render(fixed);
     var issues=showLint();
-    if(issues.length){
-      var again=await call(fixPrompt(extra,issues,fixed),"Fixing issues found by automated checks...");
+    var fixable=issues.filter(function(issue){return issue!=="City present in contact details"});
+    if(fixable.length){
+      var again=await call(fixPrompt(extra,fixable,fixed),"Fixing issues found by automated checks...",82);
       lastText=again;render(again);showLint();
     }
   }catch(e){
-    if(lastText)render(lastText);
     showLint();
     if(e&&e.code==="not_granted")$("err").textContent="Permission was declined.";
     else if(e&&e.code==="rate_limited")$("err").textContent="Rate limited. Wait a moment and try again.";
@@ -253,9 +386,17 @@ $("go").onclick=async function(){
   var rs=$("resume").value.trim(),jd=$("jd").value.trim();
   $("err").textContent="";
   if(rs.length<50||jd.length<50){$("err").textContent="Please paste both your resume and the job description.";return}
-  origResume=rs;jdText=jd;lastText="";allExtra="";$("extra").value="";$("out").hidden=false;
+  origResume=rs;jdText=jd;allExtra="";$("extra").value="";$("out").hidden=false;
+  autofillContact(rs);
   run("");
 };
+$("resume").addEventListener("input",function(){autofillContact(this.value)});
+contactIds.forEach(function(id){
+  $(id).addEventListener("input",function(){
+    if(rawText)render(rawText,true);
+    if(final&&!busy)showLint();
+  });
+});
 $("apply").onclick=function(){
   var e=$("extra").value.trim();
   if(e.length<10){$("err").textContent="Add a few real details first.";return}
@@ -294,7 +435,7 @@ $("file").onchange=async function(){
     else throw new Error("Unsupported file type. Use PDF, DOCX, TXT or MD (for .doc, save as .docx first).");
     text=text.trim();
     if(text.length<50)throw new Error("Little or no text found. A scanned or image-only file cannot be read (ATS systems cannot read it either). Use a text-based file or paste the text.");
-    $("resume").value=text;$("fname").textContent="Loaded: "+f.name+". Review the text below for parsing errors.";
+    $("resume").value=text;autofillContact(text);$("fname").textContent="Loaded: "+f.name+". Review the text below for parsing errors.";
   }catch(e){$("fname").textContent="";$("err").textContent=e.message||"Could not read the file."}
   this.value="";
 };

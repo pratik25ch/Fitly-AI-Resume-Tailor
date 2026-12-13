@@ -186,8 +186,8 @@ var $=function(i){return document.getElementById(i)};
 var ctl=null,final="",autoCo="",rawText="",busy=false;
 var contactIds=["contact-name","contact-city","contact-phone","contact-email","contact-linkedin"],contactAuto={};
 var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite the RESUME so it targets the JOB DESCRIPTION and passes applicant tracking systems (Workday, Greenhouse, Lever, Taleo, iCIMS) as well as a human reader.\n"+
-"TRUTH RULES:\n1. Never invent employers, titles, dates, degrees, certifications, tools, metrics or achievements. Only reword, reorder, emphasise and trim what the resume already says.\n"+
-"2. If a requirement is not supported by the resume, do not add it; list it as a gap.\n"+
+"TRUTH RULES:\n1. Never invent employers, titles, dates, degrees, certifications, tools, metrics or achievements. The original resume and explicit candidate-provided answers/details are the only evidence sources. Use a candidate answer as new evidence, and incorporate relevant supported details into the resume; do not ignore them just because they were absent from the original resume.\n"+
+"2. If a requirement is not supported by either the original resume or explicit candidate-provided details, do not add it; list it as a gap.\n"+
 "ATS FORMAT RULES for the resume text:\n"+
 "- Plain text only: single column, no tables, text boxes, columns, icons, emojis, images, ratings bars or special symbols. Use only a simple hyphen '-' for bullets.\n"+
 "- Header: Full name, then one line: City, State/Country | phone | email | LinkedIn URL (and portfolio/GitHub only if present in the resume). Never put contact details in a header or footer.\n"+
@@ -205,7 +205,7 @@ var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite 
 "===RESUME===\n(the full ATS-safe plain-text resume)\n"+
 "===CHANGES===\n(bullet list of the main edits and why)\n"+
 "===ATS===\n(Checklist, one line each, starting with PASS, FIX or MANUAL: single column plain text; standard headings; contact info in body; consistent dates; no tables or graphics; exact job-title match; acronyms in both forms; length; plus any item the person must do manually, such as saving as .docx or text-based PDF with the filename FirstName_LastName_Resume.pdf, and never using a scanned image PDF)\n"+
-"===GAPS===\n(First line exactly: Match estimate: NN/100, where NN is an honest estimate based on important job requirements supported by the ORIGINAL RESUME and candidate answers. Aim for 75 or higher only when the evidence supports it; never inflate, invent qualifications, or claim a perfect match when gaps remain. Then list Matched keywords, Remaining gaps not supported by evidence, and a section titled RECOMMENDED UPDATES with prioritised, specific suggestions. For each suggestion state the job requirement, what truthful detail or evidence from the candidate would improve alignment, and where to include it. If evidence is absent, ask for it or suggest a realistic way to gain it; never write unsupported experience into the resume.)\n"+
+"===GAPS===\n(First line exactly: Match estimate: NN/100. Then include a REQUIREMENT SCORECARD with one line per key job requirement in the format '[CRITICAL|IMPORTANT|PREFERRED] [MATCHED|GAP] - requirement: brief evidence or missing evidence'. Use stable weights: CRITICAL=5, IMPORTANT=3, PREFERRED=1. Include a line 'Weighted match: earned/possible points' and calculate Match estimate as rounded earned/possible x 100. Use the same requirements and weights on follow-up runs. Update a requirement to MATCHED only when the resume or explicit candidate answers support it. Added supported evidence must not lower the score if previous matched requirements and weights are preserved; lower it only when new evidence contradicts/removes a previously matched requirement or reveals an actual resume regression. Aim for 75 or higher only when this evidence-based calculation supports it; never inflate, invent qualifications, or claim a perfect match when gaps remain. Then list Matched keywords, Remaining gaps, and a section titled RECOMMENDED UPDATES with prioritised, specific suggestions. For each suggestion state the job requirement, what truthful detail or evidence from the candidate would improve alignment, and where to include it. If evidence is absent, ask for it or suggest a realistic way to gain it; never write unsupported experience into the resume.)\n"+
 "===COMPANY===\n(only the hiring company name exactly as written in the job description, no other words; write UNKNOWN if it is not stated)\n"+
 "===QUESTIONS===\n(Write NONE if there are no unresolved gaps. Otherwise, write up to 5 short questions, one per line, prefixed with [YES_NO] when a True/False answer fully resolves the question, or [TEXT] when the candidate must provide specific details. Do not ask answered questions again.)";
 
@@ -273,6 +273,11 @@ function parse(t){
 function questionKey(text){
   return text.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 }
+function getMatchScore(text){
+  var gaps=parse(text).GAPS;
+  var match=gaps.match(/(?:match\s+(?:estimate|score)|estimated\s+match)[^\d]{0,30}(\d{1,3})\s*(?:\/\s*100|%)/i);
+  return match?Math.min(100,Number(match[1])):null;
+}
 function parseQuestions(text){
   if(!text||/^none\b/i.test(text.trim()))return [];
   return text.split(/\r?\n/).map(function(line){
@@ -336,9 +341,9 @@ function render(t,live){
   if(p.ATS||!live)$("a").textContent=p.ATS;
   if(p.GAPS||!live){
     $("g").textContent=p.GAPS;
-    var score=p.GAPS.match(/(?:match\s+(?:estimate|score)|estimated\s+match)[^\d]{0,30}(\d{1,3})\s*(?:\/\s*100|%)/i);
-    $("match-score").textContent=score?"AI-estimated job match: "+Math.min(100,Number(score[1]))+"% (not a hiring guarantee).":"";
-    $("match-score").hidden=!score;
+    var score=getMatchScore(t);
+    $("match-score").textContent=score!==null?"AI-estimated job match: "+score+"% (not a hiring guarantee).":"";
+    $("match-score").hidden=score===null;
   }
   if(t.indexOf("===QUESTIONS===")!==-1){
     var questionText=p.QUESTIONS;
@@ -383,12 +388,14 @@ function showLint(){
   return r.filter(function(x){return !x.ok}).map(function(x){return x.m});
 }
 function fixPrompt(extra,issues,draft){
-  return SYS+STYLE+contactPrompt()+"\n\nYou are now in AUDIT AND FIX mode. Inputs: the ORIGINAL RESUME (the only source of truth)"+(extra?", ADDITIONAL DETAILS and ANSWERS FROM THE CANDIDATE (true; treat them as part of the resume)":"")+", the JOB DESCRIPTION and the CURRENT DRAFT with its ATS checklist and gaps.\nDo all of this:\n"+
+  var previousScore=getMatchScore(draft);
+  return SYS+STYLE+contactPrompt()+"\n\nYou are now in AUDIT AND FIX mode. Inputs: the ORIGINAL RESUME, explicit candidate answers/details, the JOB DESCRIPTION and the CURRENT DRAFT with its ATS checklist and prior match estimate. Treat both the original resume and candidate-provided facts as evidence; the current draft must be updated to include relevant, supported new details."+ (extra?" Candidate answers are supplied below. Incorporate every relevant True answer and specific text detail into the appropriate resume section, preserving their factual scope. A True answer confirms the stated skill or experience; include it in the appropriate skills or experience section without inventing scope. A False answer is not evidence of that skill and must not be added.":"")+"\nDo all of this:\n"+
   "1. Fix every FIX item in the draft's checklist and every ATS rule above.\n"+
-  "2. For each missing keyword or requirement, add it using the job description's exact wording ONLY if the original resume or the additional details genuinely support it, including clear transferable evidence (for example, rewrite a bullet to name a tool the person actually used). If unsupported, leave it out and keep it as a gap.\n"+
-  "3. Strengthen weak bullets (Action + Task + Result), remove irrelevant content and stay within the page limit.\n"+
+  "2. For each missing keyword or requirement, add it using the job description's exact wording ONLY if the original resume or candidate answers genuinely support it, including clear transferable evidence (for example, rewrite a bullet to name a tool the person actually used). For specific text answers, preserve useful details, context and metrics. Do not invent missing scope or results. If unsupported, leave it out and keep it as a gap.\n"+
+  "3. Preserve all relevant existing supported resume content. Do not discard prior matched requirements while incorporating new details. Strengthen weak bullets (Action + Task + Result), remove irrelevant content and stay within the page limit.\n"+
   "4. Re-evaluate the checklist honestly: PASS only if truly met.\n"+
-  "5. In GAPS list only the real remaining gaps. In QUESTIONS ask only about gaps that remain unanswered. Never repeat questions answered in the candidate's additional details, including questions answered False. Write NONE when there are no unanswered questions.\n"+
+  "5. Reuse the exact requirement scorecard and weights from the previous GAPS report. If the previous report has no scorecard, derive a scorecard once from its listed matched and missing requirements, then keep those requirements and weights fixed for this run. Use CRITICAL=5, IMPORTANT=3, PREFERRED=1 and calculate the score as rounded earned/possible points x 100. The previous match estimate was "+(previousScore===null?"not available":"Match estimate: "+previousScore+"/100")+". Preserve prior MATCHED requirements unless candidate answers directly contradict them or the current resume loses their evidence. When candidate answers add supported evidence and no previous claim is contradicted or removed, the new score must be at least "+(previousScore===null?"the prior score":"the previous "+previousScore+"/100")+"; do not lower it just because you recalculated. Raise the score only when the scorecard shows a requirement newly supported by evidence. In GAPS, list only real remaining gaps. In QUESTIONS, ask only about gaps that remain unanswered. Never repeat questions answered in the candidate details, including questions answered False. Write NONE when there are no unanswered questions.\n"+
+  "6. Before returning, verify that every relevant candidate answer is reflected in the RESUME and called out in CHANGES. If a candidate answer is insufficient to support an edit, explain that explicitly in CHANGES and keep the requirement as a gap instead of silently ignoring the answer.\n"+
   (issues.length?"Automated checks found these problems; fix them: "+issues.join("; ")+".\n":"")+
   "\nORIGINAL RESUME:\n"+origResume+"\n\n"+(extra?"ADDITIONAL DETAILS FROM THE CANDIDATE:\n"+extra+"\n\n":"")+"JOB DESCRIPTION:\n"+jdText+"\n\nCURRENT DRAFT:\n"+draft;
 }

@@ -62,11 +62,8 @@ until the request completes or fails.
 
 ## BAC-09: Question controls
 
-**Given** a yes/no follow-up question  
-**Then** the candidate can select exactly one True/False answer.
-
-**Given** a question requiring examples or details  
-**Then** the candidate receives a compact text field for that answer.
+**Given** any unresolved gap
+**Then** Fitly phrases it as a Yes/No question and offers exactly one selectable Yes/No answer, with no free-text question field.
 
 ## BAC-10: Truncated model response
 

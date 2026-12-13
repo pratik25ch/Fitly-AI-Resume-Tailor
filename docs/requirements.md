@@ -20,7 +20,7 @@ inventing candidate history.
 | FR-02 | Generate an ATS-friendly resume, change summary, ATS checklist, requirement scorecard, remaining gaps, and follow-up questions. |
 | FR-03 | Accept candidate contact details and use them consistently in the resume and PDF header. |
 | FR-04 | Stream generation progress and preserve existing results until replacement sections arrive. |
-| FR-05 | Present yes/no gap questions as True/False choices and detail questions as compact text fields. |
+| FR-05 | Present every gap question as an answerable Yes/No question with mutually exclusive Yes/No choices. |
 | FR-06 | Incorporate relevant candidate answers into the resume and change summary, while preserving the original resume's supported content. |
 | FR-07 | Suppress already answered questions and allow new unresolved questions to be presented. |
 | FR-08 | Use a consistent weighted requirement scorecard to calculate and display the final job-match percentage. |
@@ -64,7 +64,7 @@ was streamed.
 Follow-up requests must reuse the prior requirements and weights. Explicit
 candidate answers may provide new evidence; supported additions must not be
 silently dropped or decrease the score merely because of a fresh recalculation.
-False answers are not evidence. Scores must never be inflated to meet a target.
+No answers are not evidence. Scores must never be inflated to meet a target.
 
 ## Product boundary
 

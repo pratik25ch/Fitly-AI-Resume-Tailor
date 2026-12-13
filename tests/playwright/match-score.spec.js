@@ -126,8 +126,12 @@ test("refreshes the score and final resume after candidate gap answers", async (
     questions: "NONE",
   });
   let requestCount = 0;
+  let followupPrompt = "";
   await page.route("**/api/tailor", async (route) => {
     requestCount += 1;
+    if (requestCount === 3) {
+      followupPrompt = (await route.request().postDataJSON()).prompt;
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -138,7 +142,10 @@ test("refreshes the score and final resume after candidate gap answers", async (
   await submitResume(page);
   await expect(page.locator("#match-score")).toContainText("56%");
   await expect(page.locator("#qcard")).toBeVisible();
-  await page.locator('.gap-question input[value="True"]').check();
+  await expect(page.locator(".gap-question textarea")).toHaveCount(0);
+  await expect(page.locator('.gap-question input[value="Yes"]')).toHaveCount(1);
+  await expect(page.locator('.gap-question input[value="No"]')).toHaveCount(1);
+  await page.locator('.gap-question input[value="Yes"]').check();
   await page.locator("#apply").click();
 
   await expect(page.locator("#r")).toContainText(
@@ -153,6 +160,9 @@ test("refreshes the score and final resume after candidate gap answers", async (
   await expect(page.locator("#qcard")).toBeHidden();
   await expect(page.locator("#run-summary")).toContainText(
     "updated resume, match estimate, and checks are ready",
+  );
+  expect(followupPrompt).toContain(
+    "Question: Have you managed cloud deployments?\nAnswer: Yes",
   );
   expect(requestCount).toBe(3);
 });
@@ -204,7 +214,7 @@ test("shows processing while the follow-up request is pending", async ({
 
   await submitResume(page);
   await expect(page.locator("#qcard")).toBeVisible();
-  await page.locator('.gap-question input[value="True"]').check();
+  await page.locator('.gap-question input[value="Yes"]').check();
   await page.locator("#apply").click();
   await started;
   await expect(page.locator("#progress-panel")).toBeVisible();
@@ -265,7 +275,7 @@ test("restores complete results when Anthropic truncates the follow-up", async (
   await submitResume(page);
   const originalResume = await page.locator("#r").textContent();
   await expect(page.locator("#match-score")).toContainText("56%");
-  await page.locator('.gap-question input[value="True"]').check();
+  await page.locator('.gap-question input[value="Yes"]').check();
   await page.locator("#apply").click();
 
   await expect(page.locator("#err")).toContainText(
@@ -280,7 +290,7 @@ test("restores complete results when Anthropic truncates the follow-up", async (
   await expect(page.locator("#match-score")).toContainText("56%");
   await expect(page.locator("#qcard")).toBeVisible();
   await expect(
-    page.locator('.gap-question input[value="True"]'),
+    page.locator('.gap-question input[value="Yes"]'),
   ).toBeChecked();
 });
 

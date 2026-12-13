@@ -73,11 +73,19 @@ button:disabled{opacity:.5;cursor:default}
 .progress-track span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 1.4s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes shine{to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.progress-spinner,.progress-track span::after{animation:none}}
+.gap-question{min-width:0;margin:0;padding:14px 0;border:0;border-top:1px solid var(--bd)}
+.gap-question:first-child{border-top:0;padding-top:0}
+.gap-question legend{font-weight:600;margin-bottom:8px}
+.answer-options{display:flex;gap:12px;flex-wrap:wrap}
+.answer-options label{display:flex;align-items:center;gap:7px;border:1px solid var(--bd);border-radius:999px;padding:8px 14px;cursor:pointer}
+.answer-options input{accent-color:var(--ac)}
+.gap-answer{width:100%;min-height:84px;padding:11px 13px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--fg);font:14px/1.5 var(--bd2);resize:vertical}
 .card{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-top:16px}
 .card h2{font:700 13px var(--hd);margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ac)}
 pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font:14px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto}
 .note{font-size:13px;color:var(--mut)}
 #err{color:#e11d48}
+#q-error{color:#e11d48;margin-top:8px}
 details{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px 20px;margin-bottom:10px}
 summary{font:600 16px var(--bd2);cursor:pointer}details p{color:var(--mut);margin:10px 0 0}
 footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
@@ -147,10 +155,10 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
 <div class="card"><h2>ATS compliance checklist</h2><pre id="a"></pre></div>
 <div class="card"><h2>Keyword match and gaps</h2><pre id="g"></pre></div>
 <div class="card"><h2>Automated ATS checks (run on the final text and PDF)</h2><pre id="lint"></pre></div>
-<div class="card" id="qcard" hidden><h2>Close the remaining gaps with real details</h2><pre id="q"></pre>
-<p class="note">Answer only what is true. Anything you add is treated as part of your resume. Skip questions that do not apply.</p>
-<textarea id="extra" style="height:130px" placeholder="Example: Used Tableau for 2 years at Beta Corp to build sales dashboards for 3 regional teams."></textarea>
-<div class="row" style="margin-bottom:0"><button class="p" id="apply">Apply my details and re-fix</button></div></div>
+<div class="card" id="qcard" hidden><h2>Close the remaining gaps with real details</h2>
+<p class="note">Answer each question truthfully. Choose True or False for yes/no questions, or enter details when requested.</p>
+<div id="q-list"></div><div id="q-error" role="alert"></div>
+<div class="row" style="margin-bottom:0"><button class="p" id="apply">Apply answers and re-fix</button></div></div>
 </div>
 </div></main>
 <div class="wrap">
@@ -198,10 +206,10 @@ var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite 
 "===ATS===\n(Checklist, one line each, starting with PASS, FIX or MANUAL: single column plain text; standard headings; contact info in body; consistent dates; no tables or graphics; exact job-title match; acronyms in both forms; length; plus any item the person must do manually, such as saving as .docx or text-based PDF with the filename FirstName_LastName_Resume.pdf, and never using a scanned image PDF)\n"+
 "===GAPS===\n(Match estimate out of 100; Matched keywords; Missing keywords or requirements not supported by the resume; honest suggestions to close gaps, such as courses or projects)\n"+
 "===COMPANY===\n(only the hiring company name exactly as written in the job description, no other words; write UNKNOWN if it is not stated)\n"+
-"===QUESTIONS===\n(up to 5 short questions, one per line, each asking the candidate whether they truly have experience with one requirement that is missing from the resume, so they can supply real details; write NONE if there are no gaps)";
+"===QUESTIONS===\n(Write NONE if there are no unresolved gaps. Otherwise, write up to 5 short questions, one per line, prefixed with [YES_NO] when a True/False answer fully resolves the question, or [TEXT] when the candidate must provide specific details. Do not ask answered questions again.)";
 
 var STYLE="\nStyle: choose the best length and tone yourself from the resume and job description. Be concise and achievement-focused; match seniority (leadership emphasis for senior roles); one page for under 10 years of experience, otherwise two pages at most.";
-var origResume="",jdText="",lastText="",allExtra="";
+var origResume="",jdText="",lastText="",allExtra="",answeredQuestions=Object.create(null),renderedQuestions=null;
 function contactPrompt(){
   return "\n\nCONTACT DETAILS supplied by the candidate (use these exact values in the resume header; omit blank values and never invent missing details):\n"+
     "Name: "+$("contact-name").value.trim()+"\nCity: "+$("contact-city").value.trim()+"\nPhone: "+$("contact-phone").value.trim()+"\nEmail: "+$("contact-email").value.trim()+"\nLinkedIn: "+$("contact-linkedin").value.trim();
@@ -261,6 +269,62 @@ function parse(t){
   for(var i=1;i<m.length;i+=2)p[m[i]]=(m[i+1]||"").trim();
   return p;
 }
+function questionKey(text){
+  return text.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+}
+function parseQuestions(text){
+  if(!text||/^none\b/i.test(text.trim()))return [];
+  return text.split(/\r?\n/).map(function(line){
+    line=line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,"").trim();
+    if(!line)return null;
+    var match=line.match(/^\[(YES[_ -]?NO|TEXT)\]\s*/i),type=match&&/TEXT/i.test(match[1])?"text":"boolean";
+    if(match)line=line.slice(match[0].length).trim();
+    else if(/^(?:what|which|how|describe|tell me|provide|list|give an example)\b/i.test(line))type="text";
+    else type="boolean";
+    line=line.replace(/[*_`]/g,"").trim();
+    return line?{type:type,text:line,key:questionKey(line)}:null;
+  }).filter(function(question){return question&&!answeredQuestions[question.key]});
+}
+function updateQuestions(text){
+  renderedQuestions=text;
+  var list=$("q-list"),questions=parseQuestions(text);
+  list.textContent="";
+  $("q-error").textContent="";
+  if(!questions.length){$("qcard").hidden=true;return}
+  questions.forEach(function(question,index){
+    var fieldset=document.createElement("fieldset");
+    fieldset.className="gap-question";
+    fieldset.dataset.question=question.text;
+    var legend=document.createElement("legend");
+    legend.textContent=question.text;
+    fieldset.appendChild(legend);
+    if(question.type==="boolean"){
+      var options=document.createElement("div");
+      options.className="answer-options";
+      ["True","False"].forEach(function(value){
+        var label=document.createElement("label"),input=document.createElement("input");
+        input.type="radio";
+        input.name="gap-answer-"+index;
+        input.value=value;
+        input.disabled=busy;
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(value));
+        options.appendChild(label);
+      });
+      fieldset.appendChild(options);
+    }else{
+      var answer=document.createElement("textarea");
+      answer.className="gap-answer";
+      answer.dataset.answer="text";
+      answer.setAttribute("aria-label","Answer: "+question.text);
+      answer.placeholder="Enter the specific details requested";
+      answer.disabled=busy;
+      fieldset.appendChild(answer);
+    }
+    list.appendChild(fieldset);
+  });
+  $("qcard").hidden=false;
+}
 function render(t,live){
   rawText=t;
   var p=parse(t);
@@ -269,8 +333,11 @@ function render(t,live){
   if(p.CHANGES)$("c").textContent=p.CHANGES;
   if(p.ATS)$("a").textContent=p.ATS;
   if(p.GAPS)$("g").textContent=p.GAPS;
-  var q=p.QUESTIONS.replace(/[*_`]/g,"").trim();
-  if(q){$("q").textContent=q;$("qcard").hidden=/^none\b/i.test(q)}
+  if(t.indexOf("===QUESTIONS===")!==-1){
+    var questionText=p.QUESTIONS;
+    if(live)questionText=questionText.split(/\r?\n/).slice(0,-1).join("\n");
+    if((questionText||!live)&&questionText!==renderedQuestions)updateQuestions(questionText);
+  }else if(!live&&renderedQuestions!=="" )updateQuestions("");
   var c=(p.COMPANY.split("\n")[0]||"").replace(/[*_`#]/g,"").trim();
   if(/^unknown$/i.test(c))c="";
   if(c&&($("co").value===""||$("co").value===autoCo))$("co").value=c;
@@ -284,6 +351,7 @@ function setProgress(label,value){
 function setBusy(b){
   busy=b;
   $("go").disabled=b;$("apply").disabled=b;$("stop").disabled=!b;
+  $("q-list").querySelectorAll("input,textarea").forEach(function(input){input.disabled=b});
   $("progress-panel").hidden=!b;
   if(b)setProgress("Preparing your resume...",5);
   else{$("status").textContent="";$("progress-fill").style.width="100%";$("progress-fill").setAttribute("aria-valuenow","100")}
@@ -308,12 +376,12 @@ function showLint(){
   return r.filter(function(x){return !x.ok}).map(function(x){return x.m});
 }
 function fixPrompt(extra,issues,draft){
-  return SYS+STYLE+contactPrompt()+"\n\nYou are now in AUDIT AND FIX mode. Inputs: the ORIGINAL RESUME (the only source of truth)"+(extra?", ADDITIONAL DETAILS from the candidate (true; treat them as part of the resume)":"")+", the JOB DESCRIPTION and the CURRENT DRAFT with its ATS checklist and gaps.\nDo all of this:\n"+
+  return SYS+STYLE+contactPrompt()+"\n\nYou are now in AUDIT AND FIX mode. Inputs: the ORIGINAL RESUME (the only source of truth)"+(extra?", ADDITIONAL DETAILS and ANSWERS FROM THE CANDIDATE (true; treat them as part of the resume)":"")+", the JOB DESCRIPTION and the CURRENT DRAFT with its ATS checklist and gaps.\nDo all of this:\n"+
   "1. Fix every FIX item in the draft's checklist and every ATS rule above.\n"+
   "2. For each missing keyword or requirement, add it using the job description's exact wording ONLY if the original resume or the additional details genuinely support it, including clear transferable evidence (for example, rewrite a bullet to name a tool the person actually used). If unsupported, leave it out and keep it as a gap.\n"+
   "3. Strengthen weak bullets (Action + Task + Result), remove irrelevant content and stay within the page limit.\n"+
   "4. Re-evaluate the checklist honestly: PASS only if truly met.\n"+
-  "5. In GAPS list only the real remaining gaps, and in QUESTIONS ask only about those (NONE if there are none).\n"+
+  "5. In GAPS list only the real remaining gaps. In QUESTIONS ask only about gaps that remain unanswered. Never repeat questions answered in the candidate's additional details, including questions answered False. Write NONE when there are no unanswered questions.\n"+
   (issues.length?"Automated checks found these problems; fix them: "+issues.join("; ")+".\n":"")+
   "\nORIGINAL RESUME:\n"+origResume+"\n\n"+(extra?"ADDITIONAL DETAILS FROM THE CANDIDATE:\n"+extra+"\n\n":"")+"JOB DESCRIPTION:\n"+jdText+"\n\nCURRENT DRAFT:\n"+draft;
 }
@@ -387,7 +455,7 @@ $("go").onclick=async function(){
   var rs=$("resume").value.trim(),jd=$("jd").value.trim();
   $("err").textContent="";
   if(rs.length<50||jd.length<50){$("err").textContent="Please paste both your resume and the job description.";return}
-  origResume=rs;jdText=jd;allExtra="";$("extra").value="";$("out").hidden=false;
+  origResume=rs;jdText=jd;allExtra="";answeredQuestions=Object.create(null);renderedQuestions=null;$("out").hidden=false;
   autofillContact(rs);
   run("");
 };
@@ -399,10 +467,27 @@ contactIds.forEach(function(id){
   });
 });
 $("apply").onclick=function(){
-  var e=$("extra").value.trim();
-  if(e.length<10){$("err").textContent="Add a few real details first.";return}
   if(!lastText)return;
-  allExtra+=(allExtra?"\n":"")+e;$("extra").value="";
+  var answers=[],fields=$("q-list").querySelectorAll(".gap-question");
+  if(!fields.length)return;
+  for(var i=0;i<fields.length;i++){
+    var question=fields[i].dataset.question,radios=fields[i].querySelectorAll('input[type="radio"]'),answer="";
+    if(radios.length){
+      var selected=Array.prototype.find.call(radios,function(radio){return radio.checked});
+      if(!selected){$("q-error").textContent="Please answer each True/False question.";return}
+      answer=selected.value;
+    }else{
+      var text=fields[i].querySelector("textarea").value.trim();
+      if(!text){$("q-error").textContent="Please provide details for each text question.";return}
+      answer=text;
+    }
+    answeredQuestions[questionKey(question)]=true;
+    answers.push("Question: "+question+"\nAnswer: "+answer);
+  }
+  if(!answers.length)return;
+  allExtra+=(allExtra?"\n\n":"")+answers.join("\n\n");
+  $("q-list").textContent="";$("qcard").hidden=true;$("q-error").textContent="";
+  renderedQuestions=null;
   run(allExtra);
 };
 $("stop").onclick=function(){if(ctl)ctl.abort()};

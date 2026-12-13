@@ -80,7 +80,7 @@ button:disabled{opacity:.5;cursor:default}
 .answer-options label{display:flex;align-items:center;gap:7px;border:1px solid var(--bd);border-radius:999px;padding:8px 14px;cursor:pointer}
 .answer-options input{accent-color:var(--ac)}
 .gap-answer{width:100%;min-height:84px;padding:11px 13px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--fg);font:14px/1.5 var(--bd2);resize:vertical}
-.card{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-top:16px}
+.card{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-top:16px;scroll-margin-top:24px}
 .card h2{font:700 13px var(--hd);margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ac)}
 pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font:14px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto}
 .note{font-size:13px;color:var(--mut)}
@@ -149,11 +149,12 @@ footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
 <div id="err" role="alert"></div>
 
 <div id="out" hidden>
-<div class="card"><h2>Tailored resume (downloads as a formatted, ATS-safe PDF)</h2><pre id="r"></pre>
+<p id="run-summary" class="note" role="status" aria-live="polite"></p>
+<div class="card" id="resume-card"><h2>Tailored resume (downloads as a formatted, ATS-safe PDF)</h2><pre id="r"></pre>
 <div class="row" style="margin-bottom:0"><button id="copy">Copy</button><button class="p" id="dlpdf">Download PDF</button><button id="dl">Download .txt</button><button id="dlmd">Download .md</button></div></div>
 <div class="card"><h2>What changed and why</h2><pre id="c"></pre></div>
-<div class="card"><h2>ATS compliance checklist</h2><pre id="a"></pre></div>
-<div class="card"><h2>Keyword match and gaps</h2><pre id="g"></pre></div>
+<div class="card"><h2>ATS compliance checklist</h2><p id="audit-status" class="note"></p><pre id="a"></pre></div>
+<div class="card"><h2>Keyword match and gaps</h2><p id="match-score" class="note" hidden></p><pre id="g"></pre></div>
 <div class="card"><h2>Automated ATS checks (run on the final text and PDF)</h2><pre id="lint"></pre></div>
 <div class="card" id="qcard" hidden><h2>Close the remaining gaps with real details</h2>
 <p class="note">Answer each question truthfully. Choose True or False for yes/no questions, or enter details when requested.</p>
@@ -204,7 +205,7 @@ var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite 
 "===RESUME===\n(the full ATS-safe plain-text resume)\n"+
 "===CHANGES===\n(bullet list of the main edits and why)\n"+
 "===ATS===\n(Checklist, one line each, starting with PASS, FIX or MANUAL: single column plain text; standard headings; contact info in body; consistent dates; no tables or graphics; exact job-title match; acronyms in both forms; length; plus any item the person must do manually, such as saving as .docx or text-based PDF with the filename FirstName_LastName_Resume.pdf, and never using a scanned image PDF)\n"+
-"===GAPS===\n(Match estimate out of 100; Matched keywords; Missing keywords or requirements not supported by the resume; honest suggestions to close gaps, such as courses or projects)\n"+
+"===GAPS===\n(First line exactly: Match estimate: NN/100, where NN is an honest estimate based on important job requirements supported by the ORIGINAL RESUME and candidate answers. Aim for 75 or higher only when the evidence supports it; never inflate, invent qualifications, or claim a perfect match when gaps remain. Then list Matched keywords, Remaining gaps not supported by evidence, and honest suggestions to close them.)\n"+
 "===COMPANY===\n(only the hiring company name exactly as written in the job description, no other words; write UNKNOWN if it is not stated)\n"+
 "===QUESTIONS===\n(Write NONE if there are no unresolved gaps. Otherwise, write up to 5 short questions, one per line, prefixed with [YES_NO] when a True/False answer fully resolves the question, or [TEXT] when the candidate must provide specific details. Do not ask answered questions again.)";
 
@@ -329,10 +330,16 @@ function render(t,live){
   rawText=t;
   var p=parse(t);
   if(live&&!p.RESUME)return;
+  if(!live&&!p.RESUME)throw new Error("The AI response did not include an updated resume. Your previous resume and checks are unchanged.");
   if(p.RESUME){final=withContactHeader(p.RESUME);$("r").textContent=final}
-  if(p.CHANGES)$("c").textContent=p.CHANGES;
-  if(p.ATS)$("a").textContent=p.ATS;
-  if(p.GAPS)$("g").textContent=p.GAPS;
+  if(p.CHANGES||!live)$("c").textContent=p.CHANGES;
+  if(p.ATS||!live)$("a").textContent=p.ATS;
+  if(p.GAPS||!live){
+    $("g").textContent=p.GAPS;
+    var score=p.GAPS.match(/(?:match\s+(?:estimate|score)|estimated\s+match)[^\d]{0,30}(\d{1,3})\s*(?:\/\s*100|%)/i);
+    $("match-score").textContent=score?"AI-estimated job match: "+Math.min(100,Number(score[1]))+"% (not a hiring guarantee).":"";
+    $("match-score").hidden=!score;
+  }
   if(t.indexOf("===QUESTIONS===")!==-1){
     var questionText=p.QUESTIONS;
     if(live)questionText=questionText.split(/\r?\n/).slice(0,-1).join("\n");
@@ -400,6 +407,7 @@ async function call(prompt,label,progress){
     try{legacy=await res.json()}catch(e){throw new Error("The server returned an invalid response.")}
     if(!legacy||typeof legacy.text!=="string")throw new Error("The server returned an invalid response.");
     render(legacy.text,true);
+    if(!parse(legacy.text).RESUME)throw new Error("The AI response did not include a resume. Your previous results are unchanged.");
     return legacy.text;
   }
   if(!res.body)throw new Error("The AI response stream is unavailable.");
@@ -425,10 +433,13 @@ async function call(prompt,label,progress){
   }
   if(buffer.trim())consume(buffer);
   if(!streamed)throw new Error("The AI service returned an empty response.");
+  if(!parse(streamed).RESUME)throw new Error("The AI response did not include a resume. Your previous results are unchanged.");
   return streamed;
 }
 async function run(extra){
   ctl=new AbortController();setBusy(true);$("err").textContent="";
+  var completed=false;
+  if(extra)$("run-summary").textContent="Updating your resume and rechecking the job match...";
   try{
     var draft=lastText;
     if(!extra){
@@ -436,20 +447,28 @@ async function run(extra){
       lastText=draft;render(draft);
     }
     var fixed=await call(fixPrompt(extra,[],draft),"Step 2 of 2: auditing ATS rules and fixing gaps...",58);
-    lastText=fixed;render(fixed);
+    render(fixed);lastText=fixed;
+    $("audit-status").textContent="Checks updated just now against the latest resume.";
     var issues=showLint();
     var fixable=issues.filter(function(issue){return issue!=="City present in contact details"});
     if(fixable.length){
       var again=await call(fixPrompt(extra,fixable,fixed),"Fixing issues found by automated checks...",82);
-      lastText=again;render(again);showLint();
+      render(again);lastText=again;showLint();
+      $("audit-status").textContent="Checks updated just now against the corrected resume.";
     }
+    completed=true;
   }catch(e){
     showLint();
+    if(extra)$("run-summary").textContent=ctl.signal.aborted?"Update stopped. Your previous resume and checks are still available.":"Update did not complete. Your previous resume and checks are still available.";
     if(e&&e.code==="not_granted")$("err").textContent="Permission was declined.";
     else if(e&&e.code==="rate_limited")$("err").textContent="Rate limited. Wait a moment and try again.";
     else if(!ctl.signal.aborted)$("err").textContent="Something went wrong: "+((e&&e.message)||"unknown error");
   }
   setBusy(false);
+  if(extra&&completed){
+    $("run-summary").textContent="Your updated resume, match estimate, and checks are ready.";
+    $("resume-card").scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  }
 }
 $("go").onclick=async function(){
   var rs=$("resume").value.trim(),jd=$("jd").value.trim();
@@ -468,7 +487,7 @@ contactIds.forEach(function(id){
 });
 $("apply").onclick=function(){
   if(!lastText)return;
-  var answers=[],fields=$("q-list").querySelectorAll(".gap-question");
+  var answers=[],answerKeys=[],fields=$("q-list").querySelectorAll(".gap-question");
   if(!fields.length)return;
   for(var i=0;i<fields.length;i++){
     var question=fields[i].dataset.question,radios=fields[i].querySelectorAll('input[type="radio"]'),answer="";
@@ -481,13 +500,13 @@ $("apply").onclick=function(){
       if(!text){$("q-error").textContent="Please provide details for each text question.";return}
       answer=text;
     }
-    answeredQuestions[questionKey(question)]=true;
+    answerKeys.push(questionKey(question));
     answers.push("Question: "+question+"\nAnswer: "+answer);
   }
   if(!answers.length)return;
+  answerKeys.forEach(function(key){answeredQuestions[key]=true});
   allExtra+=(allExtra?"\n\n":"")+answers.join("\n\n");
-  $("q-list").textContent="";$("qcard").hidden=true;$("q-error").textContent="";
-  renderedQuestions=null;
+  $("q-error").textContent="";
   run(allExtra);
 };
 $("stop").onclick=function(){if(ctl)ctl.abort()};

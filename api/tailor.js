@@ -29,17 +29,18 @@ module.exports = async function handler(req, res) {
         "x-api-key": apiKey,
       },
       body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
+        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
         max_tokens: 6000,
         messages: [{ role: "user", content: prompt }],
       }),
     });
 
     if (!response.ok) {
+      const responseBody = await response.text();
+      console.error("Anthropic API returned status", response.status, responseBody);
       if (response.status === 429) {
         return res.status(429).json({ error: "The AI service is rate limited. Wait a moment and try again." });
       }
-      console.error("Anthropic API returned status", response.status);
       return res.status(502).json({ error: "The AI service could not complete the request. Please try again." });
     }
 

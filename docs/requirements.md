@@ -26,6 +26,7 @@ inventing candidate history.
 | FR-08 | Use a consistent weighted requirement scorecard to calculate and display the final job-match percentage. |
 | FR-09 | Refresh the resume, change summary, ATS checklist, scorecard, percentage, and question state after follow-up answers. |
 | FR-10 | Download the latest final resume as PDF, TXT, or Markdown. |
+| FR-11 | Accept a result only when all required output sections are complete; if generation is truncated, show an error and restore prior results instead of showing blank or partial result cards as final. |
 
 ## Non-functional requirements
 
@@ -54,6 +55,11 @@ calculates the percentage from scorecard rows when available, otherwise from
 the weighted-points line, then falls back to the explicit estimate. If the
 provider omits all usable score data, the page must show an explicit
 unavailable state instead of hiding the result area.
+
+The UI requires non-empty `RESUME`, `CHANGES`, `ATS`, `GAPS`, `COMPANY`, and
+`QUESTIONS` sections before treating generation as complete. Anthropic
+`max_tokens` termination is an incomplete result, even if part of the resume
+was streamed.
 
 Follow-up requests must reuse the prior requirements and weights. Explicit
 candidate answers may provide new evidence; supported additions must not be

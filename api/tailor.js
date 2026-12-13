@@ -30,7 +30,7 @@ module.exports = async function handler(req, res) {
       },
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
-        max_tokens: 6000,
+        max_tokens: 12000,
         stream: true,
         messages: [{ role: "user", content: prompt }],
       }),

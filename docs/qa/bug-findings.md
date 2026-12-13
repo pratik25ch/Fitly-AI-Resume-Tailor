@@ -3,14 +3,18 @@
 ## Fixed: final match percentage not visible
 
 - **Impact:** High. Candidates could complete tailoring without seeing the
-  promised job-match percentage.
-- **Cause:** The UI only parsed an explicit `Match estimate: NN/100`-style
-  phrase. A valid weighted-points result such as `Weighted match: 5/9 points`
-  was not recognized, and the score element was hidden when parsing failed.
-- **Resolution:** Calculate from weighted requirement rows or weighted points
-  first, then use an explicit estimate as a fallback. Keep the score area
-  visible with a clear unavailable message if the model supplies no score.
-- **Regression coverage:** `tests/playwright/match-score.spec.js`.
+  promised job-match percentage or ATS/gap results.
+- **Cause:** Two issues contributed: the UI only parsed an explicit
+  `Match estimate: NN/100` phrase, and the 6,000-token output limit could cut
+  off a long response after the resume/change log but before ATS/GAPS.
+- **Resolution:** Calculate from weighted requirement rows or points first,
+  then use an explicit estimate as a fallback. Raise the response budget from
+  6,000 to 12,000 tokens, detect Anthropic's `max_tokens` stop reason, require
+  all result sections, and restore the last complete result when a response is
+  truncated. Hide empty result cards instead of presenting blank panels.
+- **Regression coverage:** `tests/playwright/match-score.spec.js` covers
+  truncated follow-up recovery, hiding empty cards after an incomplete first
+  response, and missing-score display.
 
 ## Previously fixed: progress panel visible before request
 

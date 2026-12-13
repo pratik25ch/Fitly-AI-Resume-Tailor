@@ -67,3 +67,9 @@ until the request completes or fails.
 
 **Given** a question requiring examples or details  
 **Then** the candidate receives a compact text field for that answer.
+
+## BAC-10: Truncated model response
+
+**Given** Anthropic stops at its output-token limit or omits any required result section
+**When** the response stream ends
+**Then** Fitly reports incomplete generation, does not present empty result cards as complete output, restores the prior complete resume and checks when available, and leaves follow-up answers retryable.

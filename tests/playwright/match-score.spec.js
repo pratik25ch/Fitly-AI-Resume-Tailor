@@ -217,6 +217,98 @@ test("shows processing while the follow-up request is pending", async ({
   expect(requestCount).toBe(3);
 });
 
+test("restores complete results when Anthropic truncates the follow-up", async ({
+  page,
+}) => {
+  const initial = responseText({
+    summary: "Experienced engineer.",
+    changes: "Original complete change summary.",
+    scorecard: [
+      "Match estimate: 56/100",
+      "REQUIREMENT SCORECARD",
+      "[CRITICAL] [MATCHED] - JavaScript: used in current role",
+      "[IMPORTANT] [GAP] - cloud deployments: no resume evidence",
+      "[PREFERRED] [GAP] - monitoring tools: no resume evidence",
+      "Weighted match: 5/9 points",
+    ].join("\n"),
+    questions: "[YES_NO] Have you managed cloud deployments?",
+  });
+  let requestCount = 0;
+  await page.route("**/api/tailor", async (route) => {
+    requestCount += 1;
+    if (requestCount < 3) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ text: initial }),
+      });
+      return;
+    }
+
+    const partial =
+      "===RESUME===\nTaylor Candidate\nPROFESSIONAL SUMMARY\nPartially generated.\n===CHANGES===\nThe response stopped before ATS and GAPS.";
+    const events = [
+      { type: "content_block_delta", delta: { type: "text_delta", text: partial } },
+      {
+        type: "message_delta",
+        delta: { stop_reason: "max_tokens", stop_sequence: null },
+      },
+      { type: "message_stop" },
+    ];
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": "text/event-stream; charset=utf-8" },
+      body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""),
+    });
+  });
+
+  await submitResume(page);
+  const originalResume = await page.locator("#r").textContent();
+  await expect(page.locator("#match-score")).toContainText("56%");
+  await page.locator('.gap-question input[value="True"]').check();
+  await page.locator("#apply").click();
+
+  await expect(page.locator("#err")).toContainText(
+    "reached its output limit before finishing",
+  );
+  await expect(page.locator("#r")).toHaveText(originalResume);
+  await expect(page.locator("#c")).toContainText(
+    "Original complete change summary.",
+  );
+  await expect(page.locator("#a")).toContainText("PASS: standard headings");
+  await expect(page.locator("#g")).toContainText("Weighted match: 5/9 points");
+  await expect(page.locator("#match-score")).toContainText("56%");
+  await expect(page.locator("#qcard")).toBeVisible();
+  await expect(
+    page.locator('.gap-question input[value="True"]'),
+  ).toBeChecked();
+});
+
+test("does not show empty result cards after an incomplete first response", async ({
+  page,
+}) => {
+  const partial =
+    "===RESUME===\nTaylor Candidate\nPROFESSIONAL SUMMARY\nPartially generated.\n===CHANGES===\nThe response stopped before ATS and GAPS.";
+  await page.route("**/api/tailor", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ text: partial }),
+    }),
+  );
+
+  await submitResume(page);
+
+  await expect(page.locator("#err")).toContainText(
+    "response was incomplete",
+  );
+  await expect(page.locator("#resume-card")).toBeHidden();
+  await expect(page.locator("#changes-card")).toBeHidden();
+  await expect(page.locator("#ats-card")).toBeHidden();
+  await expect(page.locator("#gaps-card")).toBeHidden();
+  await expect(page.locator("#lint-card")).toBeHidden();
+});
+
 test("keeps the final score visible when the AI omits a usable score", async ({
   page,
 }) => {

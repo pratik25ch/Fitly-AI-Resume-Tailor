@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fitly - AI Resume Tailor</title>
+<meta name="claude:search" content="Fitly is a modern landing page and working tool that tailors a resume to a job description with AI, fixes ATS problems and gaps, and downloads a formatted PDF named after the applicant and company. Similar to Jobscan or Teal resume builders.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf8ff;--fg:#17142b;--mut:#6a6584;--card:rgba(255,255,255,.78);--bd:rgba(80,60,160,.16);--ac:#7c3aed;--g:linear-gradient(135deg,#7c3aed,#ec4899 60%,#f97316);--sh:0 10px 40px rgba(90,60,200,.12);
+--hd:"Space Grotesk","Inter",system-ui,sans-serif;--bd2:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0b1a;--fg:#f1eeff;--mut:#a29cc4;--card:rgba(28,24,52,.72);--bd:rgba(170,150,255,.18);--ac:#a78bfa;--sh:0 10px 40px rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d0b1a;--fg:#f1eeff;--mut:#a29cc4;--card:rgba(28,24,52,.72);--bd:rgba(170,150,255,.18);--ac:#a78bfa;--sh:0 10px 40px rgba(0,0,0,.45);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--bd2);overflow-x:hidden}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+.brand{font:700 22px var(--hd);display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--fg)}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--g);display:inline-block}
+.btn{display:inline-block;font:600 15px var(--bd2);padding:11px 20px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--fg);text-decoration:none;cursor:pointer}
+.hero{position:relative;padding:48px 0 56px;display:grid;grid-template-columns:1.2fr .8fr;gap:32px;align-items:center}
+.hero::before{content:"";position:absolute;z-index:-1;inset:-120px -20% auto -20%;height:520px;background:radial-gradient(40% 50% at 25% 30%,rgba(124,58,237,.28),transparent 70%),radial-gradient(35% 45% at 75% 25%,rgba(236,72,153,.22),transparent 70%),radial-gradient(30% 40% at 60% 70%,rgba(249,115,22,.16),transparent 70%)}
+.pill{display:inline-block;font:600 13px var(--bd2);padding:6px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--card);margin-bottom:18px}
+h1{font:700 clamp(36px,6vw,64px)/1.05 var(--hd);letter-spacing:-.03em;margin:0 0 18px}
+.gt{background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--mut);max-width:520px;margin:0 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn.big{padding:14px 26px;font-size:16px}
+.btn.p,button.p{background:var(--g);color:#fff;border:0;box-shadow:0 8px 24px rgba(168,60,220,.35)}
+.mock{background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:22px;box-shadow:var(--sh);backdrop-filter:blur(14px);transform:rotate(2deg)}
+.mock b{font:700 15px var(--hd)}
+.score{display:flex;align-items:baseline;gap:10px;margin:8px 0 14px;font:700 44px var(--hd)}
+.score s{font-size:22px;color:var(--mut);text-decoration:line-through}
+.bar{height:8px;border-radius:9px;background:var(--bd);margin:7px 0;overflow:hidden}.bar span{display:block;height:100%;background:var(--g);border-radius:9px}
+.chk{font-size:13px;color:var(--mut);margin-top:12px;display:grid;gap:4px}.chk em{font-style:normal;color:#16a34a;font-weight:700}
+.strip{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:6px 0 40px}
+.strip span{font:500 14px var(--bd2);padding:8px 16px;border-radius:999px;border:1px solid var(--bd);background:var(--card)}
+h2.t{font:700 clamp(28px,4vw,40px)/1.1 var(--hd);letter-spacing:-.02em;text-align:center;margin:0 0 8px}
+p.st{text-align:center;color:var(--mut);margin:0 auto 32px;max-width:560px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px;box-shadow:var(--sh)}
+.box h3{font:700 18px var(--hd);margin:8px 0 6px}.box p{margin:0;color:var(--mut);font-size:15px}
+.num{width:36px;height:36px;border-radius:12px;background:var(--g);color:#fff;font:700 16px var(--hd);display:grid;place-items:center}
+section{padding:40px 0}
+#app{padding:40px 20px 24px;max-width:1080px;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:28px;padding:24px;box-shadow:var(--sh);backdrop-filter:blur(14px)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid,.hero{grid-template-columns:1fr}.mock{transform:none}}
+label{display:block;font-weight:600;margin-bottom:6px}
+textarea{width:100%;height:300px;padding:14px;border:1px solid var(--bd);border-radius:16px;background:var(--bg);color:var(--fg);font:14px/1.5 ui-monospace,Menlo,monospace;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--ac);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+input[type=text]{font:inherit;border-radius:999px;border:1px solid var(--bd);padding:11px 18px;background:var(--bg);color:var(--fg);min-width:240px;flex:1}
+button{font:600 15px var(--bd2);border-radius:999px;border:1px solid var(--bd);padding:11px 20px;background:var(--card);color:var(--fg);cursor:pointer}
+button.p{font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.card{background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-top:16px}
+.card h2{font:700 13px var(--hd);margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ac)}
+pre{white-space:pre-wrap;word-wrap:break-word;margin:0;font:14px/1.6 ui-monospace,Menlo,monospace;overflow-x:auto}
+.note{font-size:13px;color:var(--mut)}
+#err{color:#e11d48}
+details{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px 20px;margin-bottom:10px}
+summary{font:600 16px var(--bd2);cursor:pointer}details p{color:var(--mut);margin:10px 0 0}
+footer{text-align:center;color:var(--mut);font-size:14px;padding:40px 20px 56px}
+@media (prefers-reduced-motion:no-preference){.hero>*{animation:up .7s both}.hero>*:nth-child(2){animation-delay:.12s}@keyframes up{from{opacity:0;transform:translateY(18px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><a class="brand" href="#"><i></i>Fitly</a><a class="btn" href="#app">Try it now</a></nav>
+<header class="hero">
+<div>
+<span class="pill">AI resume tailor for ATS</span>
+<h1>Tailor your resume to any job. <span class="gt">In one click.</span></h1>
+<p class="lead">Drop in a job description and get a sharp, ATS-safe PDF with the right keywords, fixed gaps and only your real experience.</p>
+<div class="cta"><a class="btn p big" href="#app">Tailor my resume</a><a class="btn big" href="#how">See how it works</a></div>
+</div>
+<div class="mock" aria-hidden="true">
+<b>Match score</b>
+<div class="score"><s>58</s><span class="gt">94</span></div>
+<div class="bar"><span style="width:94%"></span></div>
+<div class="chk"><div><em>PASS</em> Single column, standard headings</div><div><em>PASS</em> Keywords from the job post</div><div><em>PASS</em> 1 page PDF, selectable text</div></div>
+</div>
+</header>
+<div class="strip"><span>ATS-safe PDF</span><span>Auto audit and fix</span><span>No made-up experience</span><span>Named for each application</span></div>
+<section id="how"><h2 class="t">Three steps. Zero stress.</h2><p class="st">From messy resume to a job-ready PDF in about a minute.</p>
+<div class="cols"><div class="box"><div class="num">1</div><h3>Upload or paste</h3><p>Add your resume as PDF, DOCX or plain text.</p></div>
+<div class="box"><div class="num">2</div><h3>Add the job</h3><p>Paste the job description. Fitly finds the company and the keywords that matter.</p></div>
+<div class="box"><div class="num">3</div><h3>Download</h3><p>Get Name_Company_Resume.pdf, already audited for ATS rules.</p></div></div></section>
+</div>
+<main id="app"><div class="panel">
+<h2 class="t" style="text-align:left;font-size:28px">Build your tailored resume</h2>
+<p class="note" style="margin:0 0 18px">Fitly rewrites only what is already true in your resume, then audits its own draft and fixes ATS issues and fixable gaps automatically.</p>
+<div class="grid">
+<div><label for="resume">Your current resume</label><div class="row" style="margin:0 0 8px"><input type="file" id="file" accept=".pdf,.docx,.txt,.md" hidden><button id="up" type="button">Upload resume (PDF, DOCX, TXT)</button><span id="fname" class="note"></span></div><textarea id="resume" placeholder="Paste your full resume text here"></textarea></div>
+<div><label for="jd">Job description</label><textarea id="jd" placeholder="Paste the job posting here"></textarea></div>
+</div>
+
+<div class="row">
+<input id="co" type="text" maxlength="60" placeholder="Company name (auto-detected, editable)" aria-label="Company name">
+<button class="p" id="go">Tailor my resume</button>
+<button id="stop" disabled>Stop</button>
+<span id="status" class="note"></span>
+</div>
+<div id="err" role="alert"></div>
+
+<div id="out" hidden>
+<div class="card"><h2>Tailored resume (downloads as a formatted, ATS-safe PDF)</h2><pre id="r"></pre>
+<div class="row" style="margin-bottom:0"><button id="copy">Copy</button><button class="p" id="dlpdf">Download PDF</button><button id="dl">Download .txt</button><button id="dlmd">Download .md</button></div></div>
+<div class="card"><h2>What changed and why</h2><pre id="c"></pre></div>
+<div class="card"><h2>ATS compliance checklist</h2><pre id="a"></pre></div>
+<div class="card"><h2>Keyword match and gaps</h2><pre id="g"></pre></div>
+<div class="card"><h2>Automated ATS checks (run on the final text and PDF)</h2><pre id="lint"></pre></div>
+<div class="card" id="qcard" hidden><h2>Close the remaining gaps with real details</h2><pre id="q"></pre>
+<p class="note">Answer only what is true. Anything you add is treated as part of your resume. Skip questions that do not apply.</p>
+<textarea id="extra" style="height:130px" placeholder="Example: Used Tableau for 2 years at Beta Corp to build sales dashboards for 3 regional teams."></textarea>
+<div class="row" style="margin-bottom:0"><button class="p" id="apply">Apply my details and re-fix</button></div></div>
+</div>
+</div></main>
+<div class="wrap">
+<section><h2 class="t">Built for the way hiring works now</h2><p class="st">Recruiters use applicant tracking systems. Fitly writes for the robot first and the human second.</p>
+<div class="cols"><div class="box"><div class="num">✓</div><h3>ATS-safe by design</h3><p>Single column, standard headings, real selectable text. No tables, icons or graphics.</p></div>
+<div class="box"><div class="num">⚡</div><h3>Self-auditing</h3><p>It checks its own draft, fixes issues, then runs page checks on the final PDF.</p></div>
+<div class="box"><div class="num">?</div><h3>Honest gap coach</h3><p>Missing a skill? It asks. You add only true details and it re-fixes.</p></div>
+<div class="box"><div class="num">↓</div><h3>Ready to send</h3><p>Clean, modern PDF named after you and the company.</p></div></div></section>
+<section style="max-width:720px;margin:0 auto"><h2 class="t">Questions</h2><p class="st">Quick answers before you start.</p>
+<details><summary>Will it make things up?</summary><p>No. It only rewords, reorders and emphasises what your resume already says. Anything missing is listed as a gap, never added.</p></details>
+<details><summary>Can I upload a PDF or Word file?</summary><p>Yes, PDF and DOCX work, plus plain text. Scanned image PDFs cannot be read, and ATS systems cannot read them either.</p></details>
+<details><summary>Is the PDF really ATS-friendly?</summary><p>It uses a single column, standard headings and real text. No tool can guarantee a pass, because every ATS parses differently.</p></details>
+<details><summary>What happens to my data?</summary><p>Your file is read in your browser. The text is sent to Claude to write the tailored version. This page does not save it.</p></details>
+</section></div>
+<footer>Fitly &middot; Tailor smarter, apply faster.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var ctl=null,sample=null,final="",autoCo="";
+var SYS="You are an expert resume writer, ATS specialist and recruiter. Rewrite the RESUME so it targets the JOB DESCRIPTION and passes applicant tracking systems (Workday, Greenhouse, Lever, Taleo, iCIMS) as well as a human reader.\n"+
+"TRUTH RULES:\n1. Never invent employers, titles, dates, degrees, certifications, tools, metrics or achievements. Only reword, reorder, emphasise and trim what the resume already says.\n"+
+"2. If a requirement is not supported by the resume, do not add it; list it as a gap.\n"+
+"ATS FORMAT RULES for the resume text:\n"+
+"- Plain text only: single column, no tables, text boxes, columns, icons, emojis, images, ratings bars or special symbols. Use only a simple hyphen '-' for bullets.\n"+
+"- Header: Full name, then one line: City, State/Country | phone | email | LinkedIn URL (and portfolio/GitHub only if present in the resume). Never put contact details in a header or footer.\n"+
+"- Use standard section headings in capitals, in this order: PROFESSIONAL SUMMARY, SKILLS (or CORE COMPETENCIES), WORK EXPERIENCE, PROJECTS (only if present), EDUCATION, CERTIFICATIONS (only if present). Avoid creative headings.\n"+
+"- Reverse chronological order. Each job as: Job Title | Company | City | Mon YYYY - Mon YYYY (use 'Present' for current role). Use one consistent date format.\n"+
+"- Use the exact job title wording from the job description in the summary only if it honestly matches the person's role; never rename past job titles.\n"+
+"ATS CONTENT RULES:\n"+
+"- Extract hard skills, tools, certifications, methodologies and job-title keywords from the job description and use their exact phrasing where the resume supports them. Write acronyms in both forms once, e.g. 'Search Engine Optimization (SEO)'. Include singular/plural or variant forms that the job description uses.\n"+
+"- Place the highest-priority keywords in the summary, the skills section and the most recent roles. Weave keywords naturally; no keyword stuffing, no hidden text.\n"+
+"- Skills section: group as plain lines such as 'Languages: ...' and 'Tools: ...', comma separated, listing only skills evidenced in the resume.\n"+
+"- Summary: 3-4 lines, tailored to the role, with years of experience only if derivable from the resume.\n"+
+"- Bullets: start with a strong past-tense verb (present tense for the current role), follow Action + Task + Result, keep every metric that exists, 3-6 bullets per recent role, fewer for older roles. Drop or shorten content irrelevant to the target job. Target one page for under 10 years of experience, two pages at most otherwise.\n"+
+"- Keep education, certifications and locations exactly as in the resume.\n"+
+"OUTPUT: exactly six sections with these markers on their own lines and nothing before the first marker:\n"+
+"===RESUME===\n(the full ATS-safe plain-text resume)\n"+
+"===CHANGES===\n(bullet list of the main edits and why)\n"+
+"===ATS===\n(Checklist, one line each, starting with PASS, FIX or MANUAL: single column plain text; standard headings; contact info in body; consistent dates; no tables or graphics; exact job-title match; acronyms in both forms; length; plus any item the person must do manually, such as saving as .docx or text-based PDF with the filename FirstName_LastName_Resume.pdf, and never using a scanned image PDF)\n"+
+"===GAPS===\n(Match estimate out of 100; Matched keywords; Missing keywords or requirements not supported by the resume; honest suggestions to close gaps, such as courses or projects)\n"+
+"===COMPANY===\n(only the hiring company name exactly as written in the job description, no other words; write UNKNOWN if it is not stated)\n"+
+"===QUESTIONS===\n(up to 5 short questions, one per line, each asking the candidate whether they truly have experience with one requirement that is missing from the resume, so they can supply real details; write NONE if there are no gaps)";
+
+var STYLE="\nStyle: choose the best length and tone yourself from the resume and job description. Be concise and achievement-focused; match seniority (leadership emphasis for senior roles); one page for under 10 years of experience, otherwise two pages at most.";
+var origResume="",jdText="",lastText="",allExtra="";
+function parse(t){
+  var m=t.split(/^===(RESUME|CHANGES|ATS|GAPS|COMPANY|QUESTIONS)===\s*$/m),p={RESUME:"",CHANGES:"",ATS:"",GAPS:"",COMPANY:"",QUESTIONS:""};
+  for(var i=1;i<m.length;i+=2)p[m[i]]=(m[i+1]||"").trim();
+  return p;
+}
+function render(t,live){
+  var p=parse(t);
+  if(live&&!p.RESUME)return;
+  final=clean(p.RESUME);
+  $("r").textContent=final;$("c").textContent=p.CHANGES;$("a").textContent=p.ATS;$("g").textContent=p.GAPS;
+  var q=p.QUESTIONS.replace(/[*_`]/g,"").trim();
+  $("q").textContent=q;$("qcard").hidden=!q||/^none\b/i.test(q);
+  var c=(p.COMPANY.split("\n")[0]||"").replace(/[*_`#]/g,"").trim();
+  if(/^unknown$/i.test(c))c="";
+  if(c&&($("co").value===""||$("co").value===autoCo))$("co").value=c;
+  if(c)autoCo=c;
+}
+function clearOut(){final="";["r","c","a","g","q","lint"].forEach(function(i){$(i).textContent=""});$("qcard").hidden=true}
+function setBusy(b){$("go").disabled=b;$("apply").disabled=b;$("stop").disabled=!b;if(!b)$("status").textContent=""}
+function lint(txt){
+  var r=[],add=function(ok,m){r.push({ok:ok,m:m})},t=txt;
+  add(/[\w.+-]+@[\w-]+\.[\w.-]+/.test(t),"Email address present in the body");
+  add(/\+?\d[\d\s().-]{8,}\d/.test(t),"Phone number present in the body");
+  [["SKILLS|CORE COMPETENCIES","SKILLS"],["WORK EXPERIENCE|PROFESSIONAL EXPERIENCE|EXPERIENCE","WORK EXPERIENCE"],["EDUCATION","EDUCATION"]].forEach(function(h){
+    add(new RegExp("^("+h[0]+")\\s*$","m").test(t),"Standard heading "+h[1]);
+  });
+  add(!/[^\x09\x0A\x20-\x7E\u00A1-\u00FF]/.test(t)&&!/\*\*|^#/m.test(t),"No emojis, symbols or markdown characters");
+  var mon=/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{4}\b/.test(t),num=/\b\d{1,2}\/\d{4}\b/.test(t);
+  add(!(mon&&num),"One consistent date format");
+  try{var pg=buildPdf(t).getNumberOfPages();add(pg<=2,"PDF length: "+pg+" page"+(pg>1?"s":"")+(pg>2?" (too long, 2 pages maximum)":""))}catch(e){}
+  return r;
+}
+function showLint(){
+  var r=lint(final);
+  $("lint").textContent=r.map(function(x){return (x.ok?"PASS  ":"FIX   ")+x.m}).join("\n");
+  return r.filter(function(x){return !x.ok}).map(function(x){return x.m});
+}
+function fixPrompt(extra,issues,draft){
+  return SYS+STYLE+"\n\nYou are now in AUDIT AND FIX mode. Inputs: the ORIGINAL RESUME (the only source of truth)"+(extra?", ADDITIONAL DETAILS from the candidate (true; treat them as part of the resume)":"")+", the JOB DESCRIPTION and the CURRENT DRAFT with its ATS checklist and gaps.\nDo all of this:\n"+
+  "1. Fix every FIX item in the draft's checklist and every ATS rule above.\n"+
+  "2. For each missing keyword or requirement, add it using the job description's exact wording ONLY if the original resume or the additional details genuinely support it, including clear transferable evidence (for example, rewrite a bullet to name a tool the person actually used). If unsupported, leave it out and keep it as a gap.\n"+
+  "3. Strengthen weak bullets (Action + Task + Result), remove irrelevant content and stay within the page limit.\n"+
+  "4. Re-evaluate the checklist honestly: PASS only if truly met.\n"+
+  "5. In GAPS list only the real remaining gaps, and in QUESTIONS ask only about those (NONE if there are none).\n"+
+  (issues.length?"Automated checks found these problems; fix them: "+issues.join("; ")+".\n":"")+
+  "\nORIGINAL RESUME:\n"+origResume+"\n\n"+(extra?"ADDITIONAL DETAILS FROM THE CANDIDATE:\n"+extra+"\n\n":"")+"JOB DESCRIPTION:\n"+jdText+"\n\nCURRENT DRAFT:\n"+draft;
+}
+async function call(prompt,label){
+  $("status").textContent=label;
+  var res=await sample(prompt,{signal:ctl.signal,cache:false,modelTier:"complex",onText:function(o){render(o.text,true)}});
+  return res.text;
+}
+async function run(extra){
+  ctl=new AbortController();setBusy(true);$("err").textContent="";
+  try{
+    var draft=lastText;
+    if(!extra){
+      clearOut();
+      draft=await call(SYS+STYLE+"\n\nRESUME:\n"+origResume+"\n\nJOB DESCRIPTION:\n"+jdText,"Step 1 of 2: drafting your tailored resume...");
+      lastText=draft;render(draft);
+    }
+    var fixed=await call(fixPrompt(extra,[],draft),"Step 2 of 2: auditing ATS rules and fixing gaps...");
+    lastText=fixed;render(fixed);
+    var issues=showLint();
+    if(issues.length){
+      var again=await call(fixPrompt(extra,issues,fixed),"Fixing issues found by automated checks...");
+      lastText=again;render(again);showLint();
+    }
+  }catch(e){
+    if(lastText)render(lastText);
+    showLint();
+    if(e&&e.code==="not_granted")$("err").textContent="Permission was declined.";
+    else if(e&&e.code==="rate_limited")$("err").textContent="Rate limited. Wait a moment and try again.";
+    else if(!ctl.signal.aborted)$("err").textContent="Something went wrong: "+((e&&e.message)||"unknown error");
+  }
+  setBusy(false);
+}
+$("go").onclick=async function(){
+  var rs=$("resume").value.trim(),jd=$("jd").value.trim();
+  $("err").textContent="";
+  if(rs.length<50||jd.length<50){$("err").textContent="Please paste both your resume and the job description.";return}
+  try{ if(!sample){sample=await claude.use("sample")} }catch(e){sample=null}
+  if(!sample){$("err").textContent="Claude is not available in this view. Open the artifact in claude.ai.";return}
+  origResume=rs;jdText=jd;lastText="";allExtra="";$("extra").value="";$("out").hidden=false;
+  run("");
+};
+$("apply").onclick=function(){
+  var e=$("extra").value.trim();
+  if(e.length<10){$("err").textContent="Add a few real details first.";return}
+  if(!sample||!lastText)return;
+  allExtra+=(allExtra?"\n":"")+e;$("extra").value="";
+  run(allExtra);
+};
+$("stop").onclick=function(){if(ctl)ctl.abort()};
+$("up").onclick=function(){$("file").click()};
+async function readPdf(buf){
+  if(!window.pdfjsLib)throw new Error("PDF reader failed to load. Paste the text instead.");
+  try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}catch(e){}
+  var pdf=await pdfjsLib.getDocument({data:buf}).promise,out=[];
+  for(var i=1;i<=pdf.numPages;i++){
+    var pg=await pdf.getPage(i),tc=await pg.getTextContent(),line="",y=null;
+    tc.items.forEach(function(it){
+      var yy=it.transform?it.transform[5]:null;
+      if(y!==null&&yy!==null&&Math.abs(yy-y)>2)line+="\n";
+      line+=it.str+(it.hasEOL?"\n":" ");y=yy;
+    });
+    out.push(line);
+  }
+  return out.join("\n\n").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+$("file").onchange=async function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  $("err").textContent="";$("fname").textContent="Reading "+f.name+"...";
+  try{
+    var ext=(f.name.split(".").pop()||"").toLowerCase(),text="";
+    if(ext==="txt"||ext==="md"){text=await f.text()}
+    else if(ext==="docx"){
+      if(!window.mammoth)throw new Error("DOCX reader failed to load. Paste the text instead.");
+      var r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});text=r.value;
+    }
+    else if(ext==="pdf"){text=await readPdf(await f.arrayBuffer())}
+    else throw new Error("Unsupported file type. Use PDF, DOCX, TXT or MD (for .doc, save as .docx first).");
+    text=text.trim();
+    if(text.length<50)throw new Error("Little or no text found. A scanned or image-only file cannot be read (ATS systems cannot read it either). Use a text-based file or paste the text.");
+    $("resume").value=text;$("fname").textContent="Loaded: "+f.name+". Review the text below for parsing errors.";
+  }catch(e){$("fname").textContent="";$("err").textContent=e.message||"Could not read the file."}
+  this.value="";
+};
+$("copy").onclick=async function(){
+  try{await navigator.clipboard.writeText(final);$("copy").textContent="Copied";setTimeout(function(){$("copy").textContent="Copy"},1500)}
+  catch(e){var r=document.createRange();r.selectNodeContents($("r"));var s=getSelection();s.removeAllRanges();s.addRange(r)}
+};
+
+function clean(t){
+  return t.replace(/\*\*|__|`/g,"").replace(/^#+\s*/gm,"").replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')
+    .replace(/[\u2013\u2014]/g,"-").replace(/[\u2022\u25CF\u25AA\u2023\u25E6]/g,"-").replace(/\u00A0/g," ")
+    .replace(/[^\x09\x0A\x20-\x7E\u00A1-\u00FF]/g,"");
+}
+function slug(t,max){
+  var v=clean(t||"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+  if(v&&v===v.toUpperCase())v=v.replace(/[A-Za-z]+/g,function(w){return w.charAt(0)+w.slice(1).toLowerCase()});
+  return v.slice(0,max||40).replace(/_+$/,"");
+}
+function baseName(){
+  var nm=slug((clean(final).trim().split("\n")[0]||""),40)||"Resume",co=slug($("co").value,30);
+  return nm+(co?"_"+co:"")+"_Resume";
+}
+function buildPdf(text){
+  var J=window.jspdf&&window.jspdf.jsPDF;
+  if(!J)throw new Error("PDF library failed to load. Use the .txt download instead.");
+  var doc=new J({unit:"pt",format:"a4"}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  var M=44,L=M,R=W-M,CW=R-L,y=M-4,FS=10,LH=13.6,F="helvetica";
+  var ACC=[27,54,93],INK=[28,28,28],GREY=[90,90,90];
+  var lines=clean(text).split("\n").map(function(s){return s.replace(/\s+$/,"")});
+  while(lines.length&&!lines[0].trim())lines.shift();
+  var isHead=function(l){var t=l.trim();return t.length>2&&t.length<42&&/^[A-Z][A-Z &\/,\-]+$/.test(t)};
+  var isDate=function(t){return t.length<=32&&/(\b(19|20)\d{2}\b|present|current)/i.test(t)};
+  function col(c){doc.setTextColor(c[0],c[1],c[2])}
+  function need(h){if(y+h>H-M){doc.addPage();y=M}}
+  function font(st,sz){doc.setFont(F,st);doc.setFontSize(sz||FS)}
+  var name=lines.shift().trim();
+  col(ACC);font("bold",23);doc.text(name,W/2,y+20,{align:"center"});y+=30;
+  col(GREY);font("normal",9.5);
+  while(lines.length&&lines[0].trim()&&!isHead(lines[0])){
+    doc.splitTextToSize(lines.shift().trim().replace(/\s*\|\s*/g,"   |   "),CW).forEach(function(l){doc.text(l,W/2,y+9,{align:"center"});y+=12.5});
+  }
+  y+=2;
+  var i,l,t,m,segs;
+  for(i=0;i<lines.length;i++){
+    l=lines[i];t=l.trim();
+    if(!t){y+=2;continue}
+    if(isHead(t)){
+      need(52);y+=9;col(ACC);font("bold",11.5);doc.text(t,L,y+9);y+=14;
+      doc.setDrawColor(ACC[0],ACC[1],ACC[2]);doc.setLineWidth(.9);doc.line(L,y,R,y);y+=8;continue;
+    }
+    if(m=t.match(/^[-*]\s+(.*)$/)){
+      font("normal");col(INK);var bl=doc.splitTextToSize(m[1],CW-18);
+      need(LH*Math.min(bl.length,2));
+      bl.forEach(function(b,k){need(LH);if(k===0){doc.setFillColor(ACC[0],ACC[1],ACC[2]);doc.circle(L+8,y+6.4,1.4,"F")}col(INK);font("normal");doc.text(b,L+18,y+FS);y+=LH});
+      y+=1.2;continue;
+    }
+    segs=t.split(/\s+\|\s+/);
+    if(segs.length>1){
+      var last=segs[segs.length-1],hasD=isDate(last),left=hasD?segs.slice(0,-1):segs;
+      need(LH*3+6);y+=5;
+      var title=left[0],rest=left.slice(1).join("   |   ");
+      col(INK);font("bold",10.5);doc.text(title,L,y+FS);var tw=doc.getTextWidth(title);
+      if(hasD){col(GREY);font("normal",9.5);doc.text(last,R,y+FS,{align:"right"})}
+      if(hasD){
+        y+=LH;
+        if(rest){col(GREY);font("italic",10);doc.splitTextToSize(rest,CW).forEach(function(r){need(LH);doc.text(r,L,y+FS);y+=LH})}
+        y+=1;
+      }else{
+        font("normal",10);col(GREY);var rw=rest?doc.getTextWidth("   |   "+rest):0;
+        if(rest&&tw+rw<=CW){doc.text("   |   "+rest,L+tw,y+FS);y+=LH}
+        else if(rest){y+=LH;doc.splitTextToSize(rest,CW).forEach(function(r){need(LH);doc.text(r,L,y+FS);y+=LH})}
+        else y+=LH;
+      }
+      continue;
+    }
+    if((m=t.match(/^([A-Za-z][A-Za-z &\/+.\-]{1,30}):\s+(.+)$/))){
+      font("normal");var wr=doc.splitTextToSize(t,CW);
+      font("bold");var lab=m[1]+":",lw=doc.getTextWidth(lab)+3;
+      need(LH);col(INK);
+      doc.text(lab,L,y+FS);font("normal");doc.text(wr[0].substring(lab.length).trim(),L+lw,y+FS);y+=LH;
+      wr.slice(1).forEach(function(r){need(LH);doc.text(r,L,y+FS);y+=LH});
+      y+=1;continue;
+    }
+    font("normal");col(INK);
+    doc.splitTextToSize(t,CW).forEach(function(r){need(LH);doc.text(r,L,y+FS);y+=LH});
+  }
+  return doc;
+}
+function save(ext){return async function(){
+  if(!final){$("err").textContent="Generate a tailored resume first.";return}
+  $("err").textContent="";
+  try{
+    var d=await claude.use("downloads");
+    if(!d){$("err").textContent="Download is unavailable in this view. Open the artifact in claude.ai.";return}
+    var base=baseName(),data;
+    if(ext==="pdf"){
+      var doc=buildPdf(final);
+      var co=($("co").value||"").trim();
+      doc.setProperties({title:base.replace(/_/g," "),subject:"Resume"+(co?" for "+co:"")});
+      data=doc.output("arraybuffer");
+    }else data=final;
+    await d.save({filename:base+"."+ext,data:data});
+  }catch(e){if(e&&e.code==="declined")return;$("err").textContent="Could not create the file: "+((e&&e.message)||"unknown error")}
+}}
+$("dlpdf").onclick=save("pdf");
+$("dl").onclick=save("txt");
+$("dlmd").onclick=save("md");
+})();
+</script>
+</body>
+</html>

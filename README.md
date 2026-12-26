@@ -16,8 +16,22 @@ Deploy the whole repository to Vercel; GitHub Pages alone cannot run the API end
 
 1. Import this repository into Vercel.
 2. In the Vercel project settings, add `ANTHROPIC_API_KEY` as an environment variable for the environments you use, then redeploy.
-3. Optionally set `ANTHROPIC_MODEL` to choose a model; the default is `claude-sonnet-4-5`.
+3. Optionally set `ANTHROPIC_MODEL` to choose a model; the default is `claude-sonnet-5-5`.
 
 The app also works locally with the Vercel CLI. Add `ANTHROPIC_API_KEY` to a local `.env` file (do not commit it), then run `vercel dev`.
 
 The resume and job description are sent to Anthropic to generate the result. The app does not save them. Before sharing a public deployment, configure usage limits or abuse protection for the API endpoint to protect your Anthropic account from unexpected usage.
+
+## Requirements and browser tests
+
+Product requirements and business acceptance criteria are in `docs/`. Run the
+Playwright regression tests with:
+
+```sh
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser tests mock `/api/tailor`; they do not call Anthropic or require an
+API key.

@@ -29,32 +29,32 @@ module.exports = async function handler(req, res) {
         "x-api-key": apiKey,
       },
       body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-        max_tokens: 6000,
+        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
+        max_tokens: 12000,
+        stream: true,
         messages: [{ role: "user", content: prompt }],
       }),
     });
 
     if (!response.ok) {
+      const responseBody = await response.text();
+      console.error("Anthropic API returned status", response.status, responseBody);
       if (response.status === 429) {
         return res.status(429).json({ error: "The AI service is rate limited. Wait a moment and try again." });
       }
-      console.error("Anthropic API returned status", response.status);
       return res.status(502).json({ error: "The AI service could not complete the request. Please try again." });
     }
 
-    const result = await response.json();
-    const text = Array.isArray(result.content)
-      ? result.content.filter((part) => part.type === "text").map((part) => part.text).join("")
-      : "";
-    if (!text) {
-      console.error("Anthropic API response did not contain text");
-      return res.status(502).json({ error: "The AI service returned an empty response. Please try again." });
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    for await (const chunk of response.body) {
+      res.write(chunk);
     }
-
-    return res.status(200).json({ text });
+    return res.end();
   } catch (error) {
     console.error("Anthropic API request failed", error.message);
+    if (res.headersSent) return res.end();
     return res.status(502).json({ error: "Could not reach the AI service. Please try again." });
   }
 };
